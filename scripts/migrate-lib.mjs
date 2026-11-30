@@ -100,6 +100,36 @@ const recordTableSql = `
     applied_how text not null default 'run' check (applied_how in ('run', 'baseline'))
   )`;
 
+// Read-only structure snapshot of the public schema: tables, columns, constraints, indexes, triggers.
+// Reads no rows of data. Runs inside a READ ONLY transaction so it cannot change anything.
+export const schemaSnapshotSql = `
+select jsonb_build_object(
+  'database', current_database(),
+  'snapshot_at', now(),
+  'extensions', (select jsonb_agg(extname order by extname) from pg_extension),
+  'tables', (
+    select jsonb_object_agg(c.relname, jsonb_build_object(
+      'columns', (
+        select jsonb_agg(jsonb_build_array(a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull, pg_get_expr(d.adbin, d.adrelid)) order by a.attnum)
+        from pg_attribute a left join pg_attrdef d on d.adrelid = a.attrelid and d.adnum = a.attnum
+        where a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped),
+      'constraints', (select jsonb_agg(conname || ': ' || pg_get_constraintdef(oid) order by conname) from pg_constraint where conrelid = c.oid),
+      'indexes', (select jsonb_agg(indexdef order by indexname) from pg_indexes where schemaname = 'public' and tablename = c.relname),
+      'triggers', (select jsonb_agg(tgname order by tgname) from pg_trigger where tgrelid = c.oid and not tgisinternal)))
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relkind in ('r', 'p'))
+) as snapshot`;
+
+export async function takeSchemaSnapshot(client) {
+  await client.query("begin read only");
+  try {
+    const { rows } = await client.query(schemaSnapshotSql);
+    return rows[0].snapshot;
+  } finally {
+    await client.query("rollback");
+  }
+}
+
 // mode: "plan" (report only), "apply" (run pending), "baseline" (record baseline files as applied
 // without running them; refuses any other pending file).
 export async function runMigrations(client, { migrations, mode, log = console.log }) {

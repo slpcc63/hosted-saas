@@ -3,7 +3,7 @@ import test from "node:test";
 
 import pg from "pg";
 
-import { parseMigration, runMigrations } from "../scripts/migrate-lib.mjs";
+import { parseMigration, runMigrations, takeSchemaSnapshot } from "../scripts/migrate-lib.mjs";
 
 // Runs only against a disposable local database named migrate_test (never a real one).
 const url = process.env.MIGRATION_TEST_DATABASE_URL;
@@ -53,6 +53,14 @@ test("runner applies, records, refuses edits, rolls back failures and baselines"
     assert.deepEqual(await tables(), ["one", "schema_migrations"]);
     const recorded = (await client.query("select name, applied_how from public.schema_migrations order by name")).rows;
     assert.deepEqual(recorded, [{ name: "0001_one.sql", applied_how: "run" }, { name: "0002_base.sql", applied_how: "baseline" }]);
+
+    // the snapshot lists structure only and cannot write (read-only transaction)
+    await client.query("insert into public.one values (42)");
+    const snapshot = await takeSchemaSnapshot(client);
+    assert.deepEqual(Object.keys(snapshot.tables).sort(), ["one", "schema_migrations"]);
+    assert.ok(!JSON.stringify(snapshot).includes("42"), "no row data in the snapshot");
+    await assert.rejects(client.query("begin read only; insert into public.one values (1);"), /read-only transaction/);
+    await client.query("rollback");
 
     // the advisory lock is released after a run
     const lock = await client.query("select count(*)::int as n from pg_locks where locktype = 'advisory' and pid = pg_backend_pid()");

@@ -696,3 +696,11 @@ $ node scripts/migrate.mjs (local migrate_test):
    `MIGRATION_DATABASE_URL` = that database's Neon **direct** connection string. On `production`, add
    yourself as Required reviewer.
 3. First use: Actions → Run database migrations → qa → plan. Expected: "Applied: 0. Pending: 0."
+
+### Addendum (2026-11-29): read-only `snapshot` mode
+Added at the owner's request so live database structure can be captured without opening each provider's
+console: `node scripts/migrate.mjs snapshot` / workflow mode **snapshot** prints tables, columns,
+constraints, indexes and triggers as JSON between `BEGIN SNAPSHOT` / `END SNAPSHOT` markers. Runs in a
+`READ ONLY` transaction; reads no rows. Integration test extended: snapshot lists structure only, contains
+no row values, and writes inside a read-only transaction fail. `npm run test:migration-runner-db` pass 1;
+typecheck exit 0; `npm test` pass.
