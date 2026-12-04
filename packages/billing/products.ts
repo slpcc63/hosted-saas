@@ -61,9 +61,6 @@ export type CreateProductInput = {
   published?: boolean;
 };
 
-let productsTableReady: Promise<void> | null = null;
-let plansTableReady: Promise<void> | null = null;
-
 function mapProduct(row: Record<string, unknown>): Product {
   return {
     id: String(row.id),
@@ -117,78 +114,7 @@ function mapMarketingProduct(row: Record<string, unknown>): MarketingProduct {
   };
 }
 
-export async function ensureProductsTable() {
-  if (!productsTableReady) {
-    productsTableReady = db.query(`
-      create extension if not exists pgcrypto;
-
-      create table if not exists public.products (
-        id uuid primary key default gen_random_uuid(),
-        title text not null,
-        slug text not null unique,
-        category text not null,
-        platform text,
-        short_description text,
-        full_description text,
-        use_cases text[] not null default '{}',
-        feature_list text[] not null default '{}',
-        pricing_model text not null,
-        base_price numeric(10,2),
-        cta_type text,
-        status text not null default 'draft',
-        hero_media_url text,
-        demo_available boolean not null default false,
-        published boolean not null default false,
-        created_at timestamptz not null default now(),
-        updated_at timestamptz not null default now()
-      );
-    `).then(() => undefined);
-  }
-
-  return productsTableReady;
-}
-
-export async function ensurePlansTable() {
-  await ensureProductsTable();
-
-  if (!plansTableReady) {
-    plansTableReady = db.query(`
-      create extension if not exists pgcrypto;
-
-      create table if not exists public.plans (
-        id uuid primary key default gen_random_uuid(),
-        product_id uuid not null references public.products(id) on delete cascade,
-        name text not null,
-        description text,
-        price numeric(10,2) not null,
-        billing_interval text not null,
-        stripe_price_lookup_key text unique,
-        features_included text[] not null default '{}',
-        texting_enabled boolean not null default false,
-        monthly_text_limit integer not null default 0,
-        is_active boolean not null default true,
-        sort_order integer not null default 0,
-        created_at timestamptz not null default now(),
-        updated_at timestamptz not null default now()
-      );
-
-      alter table public.plans
-        add column if not exists stripe_price_lookup_key text unique;
-
-      alter table public.plans
-        add column if not exists texting_enabled boolean not null default false;
-
-      alter table public.plans
-        add column if not exists monthly_text_limit integer not null default 0;
-    `).then(() => undefined);
-  }
-
-  return plansTableReady;
-}
-
 export async function getAdminProducts() {
-  await ensureProductsTable();
-
   const result = await db.query(
     `select id, title, slug, category, platform, short_description, pricing_model, status, published, created_at, updated_at
      from public.products
@@ -199,8 +125,6 @@ export async function getAdminProducts() {
 }
 
 export async function createProduct(input: CreateProductInput) {
-  await ensureProductsTable();
-
   const result = await db.query(
     `insert into public.products (
       title,
@@ -230,8 +154,6 @@ export async function createProduct(input: CreateProductInput) {
 }
 
 export async function getPublishedSubscriptionPlans() {
-  await ensurePlansTable();
-
   const result = await db.query(
     `select
         plans.id as plan_id,
@@ -260,8 +182,6 @@ export async function getPublishedSubscriptionPlans() {
 }
 
 export async function getPublishedMarketingProducts() {
-  await ensurePlansTable();
-
   const result = await db.query(
     `select
         products.id,

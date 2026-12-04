@@ -1,8 +1,6 @@
 import "server-only";
 
 import { db } from "@/lib/db";
-import { ensureCustomerProfilesTable } from "@/packages/identity/customers";
-import { ensurePlansTable, ensureProductsTable } from "@/packages/billing/products";
 
 export type CustomerSubscription = {
   id: string;
@@ -51,8 +49,6 @@ export type ActiveProductSubscription = CustomerSubscription & {
   textingEnabled: boolean;
 };
 
-let subscriptionsTableReady: Promise<void> | null = null;
-
 function mapCustomerSubscription(row: Record<string, unknown>): CustomerSubscription {
   return {
     id: String(row.id),
@@ -76,43 +72,7 @@ function mapCustomerSubscription(row: Record<string, unknown>): CustomerSubscrip
   };
 }
 
-export async function ensureSubscriptionsTable() {
-  await ensureCustomerProfilesTable();
-  await ensureProductsTable();
-  await ensurePlansTable();
-
-  if (!subscriptionsTableReady) {
-    subscriptionsTableReady = db.query(`
-      create extension if not exists pgcrypto;
-
-      create table if not exists public.subscriptions (
-        id uuid primary key default gen_random_uuid(),
-        customer_id uuid not null references public.customer_profiles(id) on delete cascade,
-        product_id uuid not null references public.products(id) on delete restrict,
-        plan_id uuid references public.plans(id) on delete set null,
-        stripe_subscription_id text unique,
-        status text not null default 'active',
-        billing_status text not null default 'current',
-        start_date timestamptz not null default now(),
-        renewal_date timestamptz,
-        canceled_at timestamptz,
-        auto_renew boolean not null default true,
-        custom_settings jsonb not null default '{}'::jsonb,
-        created_at timestamptz not null default now(),
-        updated_at timestamptz not null default now()
-      );
-
-      alter table public.subscriptions
-        add column if not exists stripe_subscription_id text unique;
-    `).then(() => undefined);
-  }
-
-  return subscriptionsTableReady;
-}
-
 export async function getSubscriptionsForCustomer(customerId: string) {
-  await ensureSubscriptionsTable();
-
   const result = await db.query(
     `select
         subscriptions.id,
@@ -142,8 +102,6 @@ export async function getSubscriptionsForCustomer(customerId: string) {
 }
 
 export async function createSubscriptionForCustomer(input: CreateSubscriptionInput) {
-  await ensureSubscriptionsTable();
-
   const planResult = await db.query(
     `select id, product_id
      from public.plans
@@ -201,8 +159,6 @@ export async function upsertStripeSubscriptionForCustomer(input: {
   planId: string;
   stripeSubscriptionId: string;
 }) {
-  await ensureSubscriptionsTable();
-
   const planResult = await db.query(
     `select id, product_id
      from public.plans
@@ -304,8 +260,6 @@ export async function upsertStripeSubscriptionForCustomer(input: {
 }
 
 export async function changeSubscriptionPlanForCustomer(input: ChangeSubscriptionPlanInput) {
-  await ensureSubscriptionsTable();
-
   const subscriptionResult = await db.query(
     `select id, customer_id, product_id
      from public.subscriptions
@@ -345,8 +299,6 @@ export async function changeSubscriptionPlanForCustomer(input: ChangeSubscriptio
 }
 
 export async function cancelSubscriptionForCustomer(input: CancelSubscriptionInput) {
-  await ensureSubscriptionsTable();
-
   const result = await db.query(
     `update public.subscriptions
      set status = 'canceled',
@@ -369,8 +321,6 @@ export async function cancelSubscriptionForCustomer(input: CancelSubscriptionInp
 export async function updateSubscriptionCustomSettings(
   input: UpdateSubscriptionCustomSettingsInput
 ) {
-  await ensureSubscriptionsTable();
-
   const existing = await db.query(
     `select custom_settings
      from public.subscriptions
@@ -421,8 +371,6 @@ export async function getActiveSubscriptionForProduct(input: {
   customerId: string;
   productSlug: string;
 }) {
-  await ensureSubscriptionsTable();
-
   const result = await db.query(
     `select
         subscriptions.id,

@@ -2,7 +2,7 @@ import "server-only";
 
 import { db } from "@/lib/db";
 import { seedProducts, type SeedPlan, type SeedProduct } from "@/lib/catalog-data";
-import { ensurePlansTable, ensureProductsTable, Product } from "@/packages/billing/products";
+import { Product } from "@/packages/billing/products";
 
 
 type SeededCatalog = {
@@ -142,9 +142,6 @@ async function upsertSeedPlan(productId: string, plan: SeedPlan) {
 }
 
 export async function ensureSeedCatalog(): Promise<SeededCatalog> {
-  await ensureProductsTable();
-  await ensurePlansTable();
-
   const seeded: Product[] = [];
 
   for (const product of seedProducts) {
