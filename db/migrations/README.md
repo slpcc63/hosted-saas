@@ -30,5 +30,21 @@ What each database needs:
 - **Production: not at this baseline yet.** It runs older code (Sept release), and its snapshot differs:
   two Sentinel tables are missing, `square_connections` has no `plugin_id`, connections and installations are
   keyed by the old `workspace_id`, and three check rules are missing. It also has three old tables no code
-  uses. It must NOT be marked with `baseline` until a separate catch-up step (written and reviewed against
-  a fresh production snapshot, run with the owner's approval) brings it to the same structure.
+  uses. `0002_production_catchup.sql` brings it to the same structure (see below).
+
+## 0002_production_catchup.sql
+
+Upgrades production's older structure to match 0001. Every statement is guarded, so on QA and new databases it
+changes nothing. It stops, changing nothing, if a Square row is linked only to the old workspace and not to a
+customer, or if existing data breaks one of the new check rules. The three old tables are left alone
+(owner decision, Dec 3, 2026).
+
+Tested locally (Dec 3) on a copy of production's structure with sample rows:
+- After `baseline` (0001) and `apply` (0002), the structure matched 0001 exactly, apart from column order and the
+  three old tables. All rows were kept, and the existing Square connection stays as the legacy (Calendar)
+  connection, as the code expects.
+- On a database already at 0001, it changed nothing.
+- With a Square row that had no customer, it stopped, rolled back, and changed nothing.
+
+Production procedure (each run approved by the owner), at the moment the new code goes live:
+fresh `snapshot` and compare → `baseline` (records 0001 only) → `apply` (runs 0002).
