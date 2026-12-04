@@ -10,8 +10,6 @@ export type AdminUser = {
   createdAt: Date;
 };
 
-let appAdminsTableReady: Promise<void> | null = null;
-
 function mapAdminUser(row: Record<string, unknown>): AdminUser {
   return {
     userId: String(row.user_id),
@@ -19,21 +17,7 @@ function mapAdminUser(row: Record<string, unknown>): AdminUser {
   };
 }
 
-export async function ensureAppAdminsTable() {
-  if (!appAdminsTableReady) {
-    appAdminsTableReady = db.query(`
-      create table if not exists public.app_admins (
-        user_id text primary key,
-        created_at timestamptz not null default now()
-      );
-    `).then(() => undefined);
-  }
-
-  return appAdminsTableReady;
-}
-
 export async function getAdminByUserId(userId: string) {
-  await ensureAppAdminsTable();
 
   const result = await db.query(
     `select user_id, created_at
