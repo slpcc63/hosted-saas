@@ -3,7 +3,6 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 
 import { db } from "@/lib/db";
-import { ensureCustomerProfilesTable } from "@/packages/identity/customers";
 import { getAppOrigin } from "@/lib/deployment";
 import { sendTransactionalEmail } from "@/lib/email";
 import { getValidSquareConnection } from "@/lib/square-connections";
@@ -142,8 +141,6 @@ export type TimeCardConfirmationSettings = {
   workedResponseHandling: "require_approval" | "automatic";
 };
 
-let workflowTablesReady: Promise<void> | null = null;
-
 function hashResponseToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
@@ -273,248 +270,7 @@ function mapRequest(row: Record<string, unknown>): TimeCardConfirmationRequest {
   };
 }
 
-export async function ensureTimeCardEmailWorkflowTables() {
-  await ensureCustomerProfilesTable();
-
-  if (!workflowTablesReady) {
-    workflowTablesReady = db.query(`
-      create extension if not exists pgcrypto;
-
-      create table if not exists public.time_card_employee_contacts (
-        id uuid primary key default gen_random_uuid(),
-        customer_id uuid not null references public.customer_profiles(id) on delete cascade,
-        square_team_member_id text not null,
-        display_name text not null,
-        email text,
-        phone text,
-        sms_consent_status text not null default 'not_opted_in'
-          check (sms_consent_status in ('not_opted_in', 'opted_in', 'opted_out')),
-        sms_consent_at timestamptz,
-        sms_opted_out_at timestamptz,
-        sms_consent_source text,
-        timezone text not null default '${defaultTimezone}',
-        active boolean not null default true,
-        last_synced_at timestamptz not null default now(),
-        created_at timestamptz not null default now(),
-        updated_at timestamptz not null default now(),
-        unique (customer_id, square_team_member_id)
-      );
-
-      create table if not exists public.time_card_confirmation_settings (
-        customer_id uuid primary key references public.customer_profiles(id) on delete cascade,
-        automation_enabled boolean not null default false,
-        send_day_of_week integer not null default 1 check (send_day_of_week between 0 and 6),
-        send_time_local text not null default '09:00',
-        manager_reminder_enabled boolean not null default true,
-        manager_reminder_time_local text not null default '15:00',
-        timezone text not null default '${defaultTimezone}',
-        period_days integer not null default 7 check (period_days between 1 and 31),
-        same_day_enabled boolean not null default true,
-        grace_minutes integer not null default 30 check (grace_minutes between 0 and 240),
-        worked_response_handling text not null default 'require_approval'
-          check (worked_response_handling in ('require_approval', 'automatic')),
-        created_at timestamptz not null default now(),
-        updated_at timestamptz not null default now()
-      );
-
-      create table if not exists public.time_card_confirmation_requests (
-        id uuid primary key default gen_random_uuid(),
-        customer_id uuid not null references public.customer_profiles(id) on delete cascade,
-        employee_id uuid not null references public.time_card_employee_contacts(id) on delete restrict,
-        square_team_member_id text not null,
-        employee_name text not null,
-        employee_email text not null,
-        period_start date not null,
-        period_end date not null,
-        timezone text not null,
-        status text not null default 'pending'
-          check (status in ('delivery_failed', 'pending', 'responded', 'approved', 'rejected')),
-        response_token_hash text not null unique,
-        token_expires_at timestamptz not null,
-        response_code text check (response_code in ('a', 'b')),
-        reported_shift_date date,
-        reported_time_in text,
-        reported_time_out text,
-        response_note text,
-        manager_note text,
-        reminder_count integer not null default 0,
-        last_reminder_at timestamptz,
-        sent_at timestamptz,
-        responded_at timestamptz,
-        reviewed_at timestamptz,
-        approved_at timestamptz,
-        reviewed_by_user_id text,
-        created_at timestamptz not null default now(),
-        updated_at timestamptz not null default now(),
-        check (period_end >= period_start),
-        unique (employee_id, period_start, period_end)
-      );
-
-      create table if not exists public.time_card_missing_punches (
-        id uuid primary key default gen_random_uuid(),
-        customer_id uuid not null references public.customer_profiles(id) on delete cascade,
-        employee_id uuid not null references public.time_card_employee_contacts(id) on delete restrict,
-        square_team_member_id text not null,
-        scheduled_shift_id text not null,
-        timecard_id text,
-        kind text not null check (kind in ('missing_clock_in', 'missing_clock_out')),
-        location_id text not null,
-        scheduled_start_at timestamptz not null,
-        scheduled_end_at timestamptz not null,
-        timezone text not null,
-        status text not null default 'open'
-          check (status in ('open', 'responded', 'approved', 'rejected', 'applied', 'apply_failed', 'resolved_square')),
-        notified_at timestamptz,
-        resolved_at timestamptz,
-        square_result_timecard_id text,
-        square_error text,
-        first_detected_at timestamptz not null default now(),
-        updated_at timestamptz not null default now(),
-        unique (customer_id, scheduled_shift_id)
-      );
-
-      create table if not exists public.time_card_missing_punch_digests (
-        id uuid primary key default gen_random_uuid(),
-        customer_id uuid not null references public.customer_profiles(id) on delete cascade,
-        employee_id uuid not null references public.time_card_employee_contacts(id) on delete restrict,
-        period_start date not null,
-        period_end date not null,
-        response_token_hash text not null unique,
-        token_expires_at timestamptz not null,
-        sent_at timestamptz,
-        submitted_at timestamptz,
-        created_at timestamptz not null default now(),
-        updated_at timestamptz not null default now(),
-        unique (employee_id, period_start, period_end)
-      );
-
-      create table if not exists public.time_card_missing_punch_digest_items (
-        digest_id uuid not null references public.time_card_missing_punch_digests(id) on delete cascade,
-        missing_punch_id uuid not null references public.time_card_missing_punches(id) on delete cascade,
-        created_at timestamptz not null default now(),
-        primary key (digest_id, missing_punch_id)
-      );
-
-      create table if not exists public.time_card_confirmation_audit_events (
-        id uuid primary key default gen_random_uuid(),
-        request_id uuid not null references public.time_card_confirmation_requests(id) on delete cascade,
-        customer_id uuid not null references public.customer_profiles(id) on delete cascade,
-        event_type text not null,
-        actor_type text not null check (actor_type in ('system', 'employee', 'manager')),
-        actor_identifier text,
-        details jsonb not null default '{}'::jsonb,
-        created_at timestamptz not null default now()
-      );
-
-      create table if not exists public.time_card_confirmation_runs (
-        id uuid primary key default gen_random_uuid(),
-        customer_id uuid not null references public.customer_profiles(id) on delete cascade,
-        period_start date not null,
-        period_end date not null,
-        status text not null default 'running',
-        sent_count integer not null default 0,
-        skipped_count integer not null default 0,
-        failed_count integer not null default 0,
-        manager_reminder_sent_at timestamptz,
-        completed_at timestamptz,
-        created_at timestamptz not null default now(),
-        unique (customer_id, period_start, period_end)
-      );
-
-      create table if not exists public.time_card_sms_messages (
-        id uuid primary key default gen_random_uuid(),
-        customer_id uuid references public.customer_profiles(id) on delete cascade,
-        employee_id uuid references public.time_card_employee_contacts(id) on delete set null,
-        request_id uuid references public.time_card_confirmation_requests(id) on delete set null,
-        twilio_message_sid text not null unique,
-        direction text not null check (direction in ('inbound', 'outbound')),
-        from_phone text,
-        to_phone text,
-        body text not null default '',
-        status text not null,
-        processing_result text,
-        error_code text,
-        error_message text,
-        created_at timestamptz not null default now(),
-        updated_at timestamptz not null default now()
-      );
-
-      alter table public.time_card_confirmation_requests
-        add column if not exists reminder_count integer not null default 0;
-      alter table public.time_card_employee_contacts
-        add column if not exists phone text;
-      alter table public.time_card_employee_contacts
-        add column if not exists sms_consent_status text not null default 'not_opted_in';
-      alter table public.time_card_employee_contacts
-        add column if not exists sms_consent_at timestamptz;
-      alter table public.time_card_employee_contacts
-        add column if not exists sms_opted_out_at timestamptz;
-      alter table public.time_card_employee_contacts
-        add column if not exists sms_consent_source text;
-      alter table public.time_card_confirmation_requests
-        add column if not exists last_reminder_at timestamptz;
-      alter table public.time_card_confirmation_settings
-        add column if not exists manager_reminder_enabled boolean not null default true;
-      alter table public.time_card_confirmation_settings
-        add column if not exists manager_reminder_time_local text not null default '15:00';
-      alter table public.time_card_confirmation_runs
-        add column if not exists manager_reminder_sent_at timestamptz;
-      alter table public.time_card_confirmation_settings
-        add column if not exists same_day_enabled boolean not null default true;
-      alter table public.time_card_confirmation_settings
-        add column if not exists grace_minutes integer not null default 30;
-      alter table public.time_card_confirmation_settings
-        add column if not exists worked_response_handling text not null default 'require_approval';
-      alter table public.time_card_confirmation_requests
-        add column if not exists request_kind text not null default 'legacy_period';
-      alter table public.time_card_confirmation_requests
-        add column if not exists missing_punch_id uuid references public.time_card_missing_punches(id) on delete set null;
-      alter table public.time_card_confirmation_requests
-        add column if not exists missing_punch_kind text;
-      alter table public.time_card_confirmation_requests
-        add column if not exists scheduled_shift_id text;
-      alter table public.time_card_confirmation_requests
-        add column if not exists scheduled_start_at timestamptz;
-      alter table public.time_card_confirmation_requests
-        add column if not exists scheduled_end_at timestamptz;
-
-      alter table public.time_card_confirmation_requests
-        drop constraint if exists time_card_confirmation_requests_employee_id_period_start_period_end_key;
-      drop index if exists public.time_card_requests_employee_period_idx;
-
-      create index if not exists time_card_contacts_customer_idx
-        on public.time_card_employee_contacts(customer_id, active, display_name);
-      create index if not exists time_card_requests_customer_status_idx
-        on public.time_card_confirmation_requests(customer_id, status, created_at desc);
-      create index if not exists time_card_requests_employee_idx
-        on public.time_card_confirmation_requests(employee_id, created_at desc);
-      create unique index if not exists time_card_requests_legacy_employee_period_idx
-        on public.time_card_confirmation_requests(employee_id, period_start, period_end)
-        where request_kind = 'legacy_period';
-      create unique index if not exists time_card_requests_missing_punch_idx
-        on public.time_card_confirmation_requests(missing_punch_id)
-        where missing_punch_id is not null;
-      create index if not exists time_card_missing_punch_customer_status_idx
-        on public.time_card_missing_punches(customer_id, status, scheduled_start_at desc);
-      create index if not exists time_card_missing_punch_digest_employee_idx
-        on public.time_card_missing_punch_digests(employee_id, created_at desc);
-      create index if not exists time_card_audit_request_idx
-        on public.time_card_confirmation_audit_events(request_id, created_at);
-      create index if not exists time_card_confirmation_runs_customer_idx
-        on public.time_card_confirmation_runs(customer_id, created_at desc);
-      create index if not exists time_card_sms_request_idx
-        on public.time_card_sms_messages(request_id, created_at desc);
-      create index if not exists time_card_sms_employee_idx
-        on public.time_card_sms_messages(employee_id, created_at desc);
-      alter table public.time_card_sms_messages enable row level security;
-    `).then(() => undefined);
-  }
-
-  return workflowTablesReady;
-}
-
 export async function syncTimeCardEmployeesFromSquare(customerId: string) {
-  await ensureTimeCardEmailWorkflowTables();
   const connection = await getValidSquareConnection({
     customerId,
     pluginId: "square-time-card-manager"
@@ -564,7 +320,6 @@ export async function syncTimeCardEmployeesFromSquare(customerId: string) {
 }
 
 export async function getTimeCardEmployeeContacts(customerId: string) {
-  await ensureTimeCardEmailWorkflowTables();
   const result = await db.query(
     `select id, customer_id, square_team_member_id, display_name, email, phone,
             sms_consent_status, sms_consent_at, timezone,
@@ -597,7 +352,6 @@ function mapConfirmationSettings(row: Record<string, unknown>): TimeCardConfirma
 }
 
 export async function getOrCreateTimeCardConfirmationSettings(customerId: string) {
-  await ensureTimeCardEmailWorkflowTables();
   const result = await db.query(
     `insert into public.time_card_confirmation_settings (customer_id)
      values ($1)
@@ -625,7 +379,6 @@ export async function upsertTimeCardConfirmationSettings(input: {
   sendTimeLocal: string;
   timezone: string;
 }) {
-  await ensureTimeCardEmailWorkflowTables();
 
   if (
     !Number.isInteger(input.sendDayOfWeek) ||
@@ -696,7 +449,6 @@ export async function updateTimeCardEmployeeContact(input: {
   employeeId: string;
   timezone: string;
 }) {
-  await ensureTimeCardEmailWorkflowTables();
   const email = input.email.trim().toLowerCase();
 
   if (email && !isValidEmail(email)) {
@@ -723,7 +475,6 @@ export async function updateTimeCardEmployeeContact(input: {
 }
 
 export async function getTimeCardConfirmationRequests(customerId: string, limit = 100) {
-  await ensureTimeCardEmailWorkflowTables();
   const result = await db.query(
     `select id, customer_id, employee_id, square_team_member_id, employee_name,
             employee_email, period_start, period_end, timezone, status, response_code,
@@ -746,7 +497,6 @@ export async function getTimeCardConfirmationRequests(customerId: string, limit 
 }
 
 export async function getTimeCardConfirmationAuditEvents(customerId: string, limit = 30) {
-  await ensureTimeCardEmailWorkflowTables();
   const result = await db.query(
     `select events.id, events.request_id, events.event_type, events.actor_type,
             events.actor_identifier, events.details, events.created_at,
@@ -776,7 +526,6 @@ export async function getTimeCardConfirmationAuditEvents(customerId: string, lim
 }
 
 export async function getTimeCardConfirmationRuns(customerId: string, limit = 12) {
-  await ensureTimeCardEmailWorkflowTables();
   const result = await db.query(
     `select id, customer_id, period_start, period_end, status, sent_count,
             skipped_count, failed_count, completed_at, created_at
@@ -875,7 +624,6 @@ export async function createAndSendTimeCardConfirmationRequest(input: {
   periodEnd: string;
   periodStart: string;
 }) {
-  await ensureTimeCardEmailWorkflowTables();
 
   if (!isValidDate(input.periodStart) || !isValidDate(input.periodEnd)) {
     throw new Error("A valid confirmation period is required");
@@ -1060,7 +808,6 @@ export async function resendTimeCardConfirmationRequest(input: {
   customerId: string;
   requestId: string;
 }) {
-  await ensureTimeCardEmailWorkflowTables();
   const result = await db.query(
     `select requests.id, requests.customer_id, requests.employee_name,
             requests.employee_id, requests.employee_email,
@@ -1203,7 +950,6 @@ function escapeHtml(value: string) {
 }
 
 export async function getPublicTimeCardConfirmationRequest(token: string) {
-  await ensureTimeCardEmailWorkflowTables();
 
   if (!token || token.length > 200) {
     return null;
@@ -1268,7 +1014,6 @@ export async function saveTimeCardEmployeeSmsConsent(input: {
   phone: string;
   token: string;
 }) {
-  await ensureTimeCardEmailWorkflowTables();
 
   if (!input.consent) {
     throw new Error("SMS consent is required");
@@ -1340,7 +1085,6 @@ export async function submitTimeCardEmployeeResponse(input: {
   timeOut: string;
   token: string;
 }) {
-  await ensureTimeCardEmailWorkflowTables();
   const responseCode = input.responseCode.trim().toLowerCase();
   const rawResponse = responseCode === "a"
     ? "a"
@@ -1497,7 +1241,6 @@ export async function processInboundTimeCardSms(input: {
   optOutType?: string;
   to: string;
 }): Promise<InboundTimeCardSmsResult> {
-  await ensureTimeCardEmailWorkflowTables();
 
   if (!input.messageSid || !input.from) {
     return { kind: "invalid_response" };
@@ -1739,7 +1482,6 @@ export async function updateTimeCardSmsDeliveryStatus(input: {
   messageSid: string;
   status: string;
 }) {
-  await ensureTimeCardEmailWorkflowTables();
 
   if (!input.messageSid) {
     return;
@@ -1768,7 +1510,6 @@ export async function reviewTimeCardConfirmationRequest(input: {
   timeIn: string;
   timeOut: string;
 }) {
-  await ensureTimeCardEmailWorkflowTables();
   const client = await db.connect();
 
   try {
@@ -1963,7 +1704,6 @@ async function sendManagerOutstandingReminder(input: {
 }
 
 export async function runTimeCardConfirmationAutomationBatch(input?: { now?: Date }) {
-  await ensureTimeCardEmailWorkflowTables();
   const now = input?.now ?? new Date();
 
   if (!process.env.CRON_SECRET || process.env.TIME_CARD_AUTOMATION_LIVE === "false") {
