@@ -391,23 +391,19 @@ test("employee setup page keeps accurate Apple and Google actions and paused wor
   assert.match(pageSource, /No SLPCC63\s*account or sign-in is required/);
 });
 
-test("Calendar Sync initializes customer profiles before its foreign-key tables", async () => {
-  const source = await readFile(
-    new URL("../lib/square-calendar-sink.ts", import.meta.url),
+// PLAN 2.5 part 2d (owner-approved test edit, 2026-12-04): Cadence no longer builds its tables at
+// runtime (they come from 0001_baseline, after customer_profiles). The one-time legacy-settings copy that
+// ran with them moved unchanged to 0003; this checks it is still there and still guarded.
+test("Calendar Sync legacy settings copy runs once, from a migration", async () => {
+  const migration = await readFile(
+    new URL("../db/migrations/0003_cadence_legacy_feeds_copy.sql", import.meta.url),
     "utf8"
   );
-  const initializerStart = source.indexOf(
-    "export async function ensureSquareCalendarSinkSettingsTable()"
-  );
-  const customerProfilesCall = source.indexOf(
-    "await ensureCustomerProfilesTable();",
-    initializerStart
-  );
-  const calendarTablesCall = source.indexOf("settingsTableReady = db.query", initializerStart);
 
-  assert.ok(initializerStart >= 0);
-  assert.ok(customerProfilesCall > initializerStart);
-  assert.ok(calendarTablesCall > customerProfilesCall);
+  assert.match(migration, /where migration_key = 'legacy_settings_to_employee_feeds_v1'/);
+  assert.match(migration, /insert into public\.square_calendar_sink_feeds/);
+  assert.match(migration, /on conflict \(customer_id, team_member_id\) do nothing/);
+  assert.match(migration, /values \('legacy_settings_to_employee_feeds_v1'\)/);
 });
 
 test("Square connections are stored and selected per product", async () => {

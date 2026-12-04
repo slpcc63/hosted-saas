@@ -3,7 +3,6 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 
 import { getCalendarSinkAccessState } from "@/lib/calendar-sink-access";
-import { ensureCustomerProfilesTable } from "@/packages/identity/customers";
 import { db } from "@/lib/db";
 import {
   getSquareConnection,
@@ -63,8 +62,6 @@ export type SquareCalendarSinkDelivery = {
   status: SquareCalendarSinkDeliveryStatus;
 };
 
-let settingsTableReady: Promise<void> | null = null;
-
 function newFeedToken() {
   return randomBytes(32).toString("hex");
 }
@@ -122,91 +119,7 @@ function buildEmployeeFeeds(input: {
   });
 }
 
-export async function ensureSquareCalendarSinkSettingsTable() {
-  await ensureCustomerProfilesTable();
-
-  if (!settingsTableReady) {
-    settingsTableReady = db.query(`
-      create extension if not exists pgcrypto;
-
-      create table if not exists public.square_calendar_sink_settings (
-        id uuid primary key default gen_random_uuid(),
-        customer_id uuid not null references public.customer_profiles(id) on delete cascade,
-        team_member_id text,
-        calendar_name text not null default 'Work',
-        feed_token text not null unique,
-        enabled boolean not null default true,
-        created_at timestamptz not null default now(),
-        updated_at timestamptz not null default now(),
-        unique (customer_id)
-      );
-
-      alter table public.square_calendar_sink_settings
-        add column if not exists enabled boolean not null default true;
-
-      create table if not exists public.square_calendar_sink_feeds (
-        id uuid primary key default gen_random_uuid(),
-        customer_id uuid not null references public.customer_profiles(id) on delete cascade,
-        team_member_id text not null,
-        calendar_name text not null default 'Work',
-        feed_token text not null unique,
-        enabled boolean not null default true,
-        created_at timestamptz not null default now(),
-        updated_at timestamptz not null default now(),
-        unique (customer_id, team_member_id)
-      );
-
-      create index if not exists square_calendar_sink_feeds_customer_idx
-        on public.square_calendar_sink_feeds(customer_id);
-
-      create table if not exists public.square_calendar_sink_deliveries (
-        id uuid primary key default gen_random_uuid(),
-        customer_id uuid not null references public.customer_profiles(id) on delete cascade,
-        feed_id uuid not null references public.square_calendar_sink_feeds(id) on delete cascade,
-        channel text not null check (channel in ('email', 'manual', 'text')),
-        recipient text,
-        status text not null check (status in ('failed', 'manual', 'needs_contact', 'sent')),
-        provider_message_id text,
-        error_message text,
-        created_at timestamptz not null default now()
-      );
-
-      create index if not exists square_calendar_sink_deliveries_feed_idx
-        on public.square_calendar_sink_deliveries(feed_id, created_at desc);
-
-      create table if not exists public.square_calendar_sink_migrations (
-        migration_key text primary key,
-        completed_at timestamptz not null default now()
-      );
-
-      do $$
-      begin
-        if not exists (
-          select 1
-          from public.square_calendar_sink_migrations
-          where migration_key = 'legacy_settings_to_employee_feeds_v1'
-        ) then
-          insert into public.square_calendar_sink_feeds
-            (customer_id, team_member_id, calendar_name, feed_token, enabled, created_at, updated_at)
-          select customer_id, team_member_id, calendar_name, feed_token, enabled, created_at, updated_at
-          from public.square_calendar_sink_settings
-          where team_member_id is not null
-          on conflict (customer_id, team_member_id) do nothing;
-
-          insert into public.square_calendar_sink_migrations (migration_key)
-          values ('legacy_settings_to_employee_feeds_v1')
-          on conflict (migration_key) do nothing;
-        end if;
-      end
-      $$;
-    `).then(() => undefined);
-  }
-
-  return settingsTableReady;
-}
-
 export async function listSquareCalendarSinkSettings(customerId: string) {
-  await ensureSquareCalendarSinkSettingsTable();
 
   const result = await db.query(
     `select id, customer_id, team_member_id, calendar_name, feed_token, enabled,
@@ -221,7 +134,6 @@ export async function listSquareCalendarSinkSettings(customerId: string) {
 }
 
 export async function listLatestSquareCalendarSinkDeliveries(customerId: string) {
-  await ensureSquareCalendarSinkSettingsTable();
   const result = await db.query(
     `select distinct on (feed_id)
         id, feed_id, channel, recipient, status, provider_message_id, error_message, created_at
@@ -245,7 +157,6 @@ export async function recordSquareCalendarSinkDelivery(input: {
   recipient?: string | null;
   status: SquareCalendarSinkDeliveryStatus;
 }) {
-  await ensureSquareCalendarSinkSettingsTable();
   const result = await db.query(
     `insert into public.square_calendar_sink_deliveries
        (customer_id, feed_id, channel, recipient, status, provider_message_id, error_message)
@@ -266,7 +177,6 @@ export async function recordSquareCalendarSinkDelivery(input: {
 }
 
 export async function installSquareCalendarSink(customerId: string) {
-  await ensureSquareCalendarSinkSettingsTable();
 
   return upsertSquarePluginInstallation({
     customerId,
@@ -276,7 +186,6 @@ export async function installSquareCalendarSink(customerId: string) {
 }
 
 export async function uninstallSquareCalendarSink(customerId: string) {
-  await ensureSquareCalendarSinkSettingsTable();
   await db.query(
     `delete from public.square_calendar_sink_feeds where customer_id = $1;
      delete from public.square_calendar_sink_settings where customer_id = $1`,
@@ -287,7 +196,6 @@ export async function uninstallSquareCalendarSink(customerId: string) {
 }
 
 export async function disconnectSquareCalendarSink(customerId: string) {
-  await ensureSquareCalendarSinkSettingsTable();
 
   return disconnectSquareAuthorization({
     getConnection: () => getSquareConnection({ customerId, pluginId }),
@@ -475,7 +383,6 @@ async function upsertSquareCalendarSinkFeedRecord(input: {
   customerId: string;
   teamMemberId: string;
 }) {
-  await ensureSquareCalendarSinkSettingsTable();
   const result = await db.query(
     `insert into public.square_calendar_sink_feeds
        (customer_id, team_member_id, calendar_name, feed_token)
@@ -562,7 +469,6 @@ export async function getSquareCalendarSinkEmployeeFeedForDelivery(
 }
 
 export async function rotateSquareCalendarSinkFeedToken(customerId: string, feedId: string) {
-  await ensureSquareCalendarSinkSettingsTable();
   const result = await db.query(
     `with updated as (
        update public.square_calendar_sink_feeds
@@ -597,7 +503,6 @@ export async function setSquareCalendarSinkEnabled(
   feedId: string,
   enabled: boolean
 ) {
-  await ensureSquareCalendarSinkSettingsTable();
   const result = await db.query(
     `with updated as (
        update public.square_calendar_sink_feeds
@@ -628,7 +533,6 @@ export async function setSquareCalendarSinkEnabled(
 }
 
 export async function deleteSquareCalendarSinkEmployeeFeed(customerId: string, feedId: string) {
-  await ensureSquareCalendarSinkSettingsTable();
   const result = await db.query(
     `with deleted as (
        delete from public.square_calendar_sink_feeds
@@ -650,7 +554,6 @@ export async function deleteSquareCalendarSinkEmployeeFeed(customerId: string, f
 }
 
 export async function getSquareCalendarSinkSubscription(feedToken: string) {
-  await ensureSquareCalendarSinkSettingsTable();
   const result = await db.query(
     `select id, customer_id, team_member_id, calendar_name, feed_token, enabled,
             created_at, updated_at
@@ -664,7 +567,6 @@ export async function getSquareCalendarSinkSubscription(feedToken: string) {
 }
 
 export async function getSquareCalendarSinkFeed(feedToken: string) {
-  await ensureSquareCalendarSinkSettingsTable();
   const result = await db.query(
     `select id, customer_id, team_member_id, calendar_name, feed_token, enabled,
             created_at, updated_at
