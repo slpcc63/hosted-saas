@@ -704,3 +704,46 @@ constraints, indexes and triggers as JSON between `BEGIN SNAPSHOT` / `END SNAPSH
 `READ ONLY` transaction; reads no rows. Integration test extended: snapshot lists structure only, contains
 no row values, and writes inside a read-only transaction fail. `npm run test:migration-runner-db` pass 1;
 typecheck exit 0; `npm test` pass.
+
+---
+
+## 2026-12-03: PRs #15–#18 (catch-up entry; the work was reported in each PR, this records it here)
+
+### 1. What changed, in plain language
+- **#15 Starting-point migration** (`db/migrations/0001_baseline.sql`, marked baseline): the full structure
+  the app builds for itself (29 tables incl. sign-in tables, every key, rule and index), generated from the
+  Nov 30 read-only pre-production snapshot.
+- **#16 QA and live only** (`vercel.json`): Vercel builds only `integration/v1` (QA) and `main` (live); other
+  branches no longer get per-branch previews (owner decision).
+- **#17 Production catch-up** (`db/migrations/0002_production_catchup.sql`): upgrades production's
+  September-era structure to match 0001. Every statement is guarded (no-op where already matching); one
+  transaction; stops with a plain message if a Square row has no customer or data breaks a new rule.
+  Leaves the 3 old production tables alone (owner decision).
+- **#18 Runner change** (`scripts/migrate-lib.mjs`, protected; owner approved option A): `baseline` mode
+  records only the baseline files at the front of the pending list and leaves later files pending for
+  `apply`; still refuses if the next pending file is not a baseline file. One integration-test assertion
+  replaced with stricter ones (owner informed in the PR).
+
+### 2. Could a customer notice?
+No. No app code changed. Databases change only through the "Run database migrations" button.
+
+### 3. Evidence (local PostgreSQL 16; full output in each PR)
+- 0001 applied to an empty database → structure identical to pre-production (29 tables).
+- 0002 on a copy of production's structure with sample rows → identical to 0001 except column order and the
+  3 old tables; row counts unchanged (connections 1→1, installations 2→2, contacts 1→1).
+- 0002 on a database already at 0001 → no change. 0002 with a Square row lacking a customer → rolled back,
+  nothing recorded.
+- Runner: `baseline` then `apply` on a production-structure copy → "left pending for apply: 0002…",
+  "recorded without running (baseline): 0001…", then "applied: 0002…".
+- `check-boundaries` PASS, `check-test-weakening` PASS, typecheck exit 0, `npm test` no failures, runner
+  integration test pass 1.
+
+### 4. Runs on real databases (Dec 3)
+- QA (`neondb`): snapshot matched 0001 exactly → `baseline` recorded 0001. 0002 still pending there (no-op).
+- Production: read-only snapshot only; structure unchanged since Nov 30. Nothing recorded. Procedure at
+  release (each run owner-approved): snapshot → baseline → apply, together with the new code going live.
+
+### 5. NOT VERIFIED / found
+- Real production data against 0002's checks (it will stop safely if something is off).
+- The production GitHub environment had **no required reviewer**: a read-only snapshot ran without approval
+  on Dec 3. Owner asked to add himself (Settings → Environments → production → Required reviewers).
