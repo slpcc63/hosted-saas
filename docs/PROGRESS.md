@@ -704,3 +704,44 @@ constraints, indexes and triggers as JSON between `BEGIN SNAPSHOT` / `END SNAPSH
 `READ ONLY` transaction; reads no rows. Integration test extended: snapshot lists structure only, contains
 no row values, and writes inside a read-only transaction fail. `npm run test:migration-runner-db` pass 1;
 typecheck exit 0; `npm test` pass.
+
+## Catch-up — PRs #15–#18 (Claude, Platform lane, 2026-12-04)
+Notes only; written after the fact from the merged PRs and the migration workflow's run logs. No code changes.
+
+### PR #16 — QA and live only: per-branch Vercel previews off (merged 2026-12-03)
+`vercel.json` builds only `integration/v1` (QA, qa.tcm.slpcc63.com) and `main` (live). Every other branch gets no
+preview. Reason: random preview addresses caused the "Invalid origin" sign-in error and the bounced iCloud reset
+email. No Vercel dashboard settings changed; the marketing site's branch does not contain this file.
+
+### PLAN 2.5 (part 2b) — `0001_baseline` (PR #15, merged 2026-12-03)
+Full current structure (29 tables, keys, rules, indexes) as one file marked `-- migrate:baseline`. Proven by
+applying it to an empty local PostgreSQL 16 and snapshotting: identical to the Nov 30 pre-production snapshot.
+**QA:** recorded with `baseline` mode on 2026-12-03 after a fresh snapshot matched.
+
+### PLAN 2.5 (part 2c) — `0002_production_catchup` (PR #17, merged 2026-12-04)
+Brings production's September structure up to `0001` without data loss: per-product column on Square
+connections (old `workspace_id` link removed), Square installations keyed by customer, one duplicate index
+removed, 3 missing check rules, 2 missing Sentinel tables. The 3 old tables (workspace_profiles, work_items,
+square_time_card_manager_delivery_log) are left alone (owner, 2026-12-03). Every statement is guarded: a no-op on
+QA and new databases. One transaction; stops and rolls back if production has a Square row with no customer or
+data that breaks a new rule.
+
+### Runner fix — baseline mode records leading baseline files only (PR #18, merged 2026-12-04; protected, owner chose option A)
+`baseline` now records the baseline files at the front of the pending list and leaves later files pending for
+`apply`; it still refuses if the next pending file is not a baseline file. Needed for production
+(record 0001, then apply 0002). One integration-test assertion replaced with stricter checks (flagged in the PR).
+
+### Database status (2026-12-04)
+- **QA** (`neondb`, ep-purple-cherry): plan run 2026-12-04 07:30 UTC (run 47289678757):
+  ```
+  Database: neondb on ep-purple-cherry-….neon.tech. Mode: plan. Migration files: 2.
+  Applied: 1. Pending: 1.
+    pending: 0002_production_catchup.sql
+  Plan only: nothing was changed.
+  ```
+- **Production:** nothing recorded. At release, each run approved by the owner: snapshot → baseline (0001) →
+  apply (0002), together with the new code going live.
+
+### Next
+PLAN 2.5 part 2d: remove the app's runtime table creation (`ensure…Table` and DDL in the workflow file), area by
+area. PLAN.md's 2.5 note still stops at part 2a; updating it needs owner approval (protected file).
