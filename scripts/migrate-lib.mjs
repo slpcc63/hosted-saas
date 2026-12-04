@@ -130,8 +130,9 @@ export async function takeSchemaSnapshot(client) {
   }
 }
 
-// mode: "plan" (report only), "apply" (run pending), "baseline" (record baseline files as applied
-// without running them; refuses any other pending file).
+// mode: "plan" (report only), "apply" (run pending), "baseline" (record the baseline files at the front
+// of the pending list as applied without running them; later files stay pending for "apply"; refuses
+// if the first pending file is not a baseline file).
 export async function runMigrations(client, { migrations, mode, log = console.log }) {
   if (!["plan", "apply", "baseline"].includes(mode)) throw new Error(`Unknown mode "${mode}".`);
 
@@ -155,16 +156,22 @@ export async function runMigrations(client, { migrations, mode, log = console.lo
     if (mode === "plan" || pending.length === 0) {
       return { applied: [], pending: pending.map((migration) => migration.name) };
     }
+    let toProcess = pending;
     if (mode === "baseline") {
-      const notBaseline = pending.filter((migration) => !migration.baseline);
-      if (notBaseline.length) {
-        throw new Error(`Baseline mode only records baseline files; also pending: ${notBaseline.map((m) => m.name).join(", ")}. Nothing was changed.`);
+      const firstNonBaseline = pending.findIndex((migration) => !migration.baseline);
+      toProcess = firstNonBaseline === -1 ? pending : pending.slice(0, firstNonBaseline);
+      if (toProcess.length === 0) {
+        throw new Error(`Baseline mode only records baseline files, and the next pending file is not one: ${pending[0].name}. Nothing was changed.`);
+      }
+      const leftPending = pending.slice(toProcess.length);
+      if (leftPending.length) {
+        log(`  left pending for apply: ${leftPending.map((m) => m.name).join(", ")}`);
       }
     }
 
     await client.query(recordTableSql);
     const done = [];
-    for (const migration of pending) {
+    for (const migration of toProcess) {
       const how = mode === "baseline" ? "baseline" : "run";
       const record = ["insert into public.schema_migrations (name, checksum, applied_how) values ($1, $2, $3)", [migration.name, migration.checksum, how]];
       if (how === "baseline") {
@@ -188,7 +195,7 @@ export async function runMigrations(client, { migrations, mode, log = console.lo
       }
       done.push(migration.name);
     }
-    return { applied: done, pending: [] };
+    return { applied: done, pending: pending.slice(toProcess.length).map((migration) => migration.name) };
   } finally {
     await client.query("select pg_advisory_unlock($1)", [migrationLockKey]);
   }

@@ -46,10 +46,16 @@ test("runner applies, records, refuses edits, rolls back failures and baselines"
     await assert.rejects(runMigrations(client, { migrations: [one, broken], mode: "apply", log: quiet }), /rolled back/);
     assert.deepEqual(await tables(), ["one", "schema_migrations"]);
 
-    // baseline records without running, and only for baseline files
+    // baseline records without running, and only the baseline files at the front of the pending list
     const base = parseMigration("0002_base.sql", "-- migrate:baseline\ncreate table public.base (id int);");
-    await assert.rejects(runMigrations(client, { migrations: [one, base, two.name === "0002_two.sql" ? parseMigration("0003_two.sql", two.sql) : two], mode: "baseline", log: quiet }), /only records baseline files/);
-    assert.deepEqual((await runMigrations(client, { migrations: [one, base], mode: "baseline", log: quiet })).applied, ["0002_base.sql"]);
+    const later = parseMigration("0003_two.sql", two.sql);
+    // refused when the next pending file is not a baseline file
+    await assert.rejects(runMigrations(client, { migrations: [one, later], mode: "baseline", log: quiet }), /only records baseline files/);
+    assert.deepEqual(await tables(), ["one", "schema_migrations"]);
+    // records the baseline files at the front and leaves the later real migration pending, unrun
+    const baselined = await runMigrations(client, { migrations: [one, base, later], mode: "baseline", log: quiet });
+    assert.deepEqual(baselined.applied, ["0002_base.sql"]);
+    assert.deepEqual(baselined.pending, ["0003_two.sql"]);
     assert.deepEqual(await tables(), ["one", "schema_migrations"]);
     const recorded = (await client.query("select name, applied_how from public.schema_migrations order by name")).rows;
     assert.deepEqual(recorded, [{ name: "0001_one.sql", applied_how: "run" }, { name: "0002_base.sql", applied_how: "baseline" }]);
