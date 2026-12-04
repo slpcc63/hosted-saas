@@ -1,7 +1,6 @@
 import "server-only";
 
 import { db } from "@/lib/db";
-import { ensureCustomerProfilesTable } from "@/packages/identity/customers";
 import {
   squareConnectedProductSlugs,
   type SquareConnectedProductSlug
@@ -20,8 +19,6 @@ export type SquarePluginInstallation = {
   pluginId: SquarePluginId;
   updatedAt: Date;
 };
-
-let squarePluginInstallationsTableReady: Promise<void> | null = null;
 
 function isSquarePluginId(value: string): value is SquarePluginId {
   return squarePluginIds.includes(value as SquarePluginId);
@@ -54,53 +51,7 @@ function mapSquarePluginInstallation(
   };
 }
 
-export async function ensureSquarePluginInstallationsTable() {
-  await ensureCustomerProfilesTable();
-
-  if (!squarePluginInstallationsTableReady) {
-    squarePluginInstallationsTableReady = db.query(`
-      create extension if not exists pgcrypto;
-
-      create table if not exists public.square_plugin_installations (
-        id uuid primary key default gen_random_uuid(),
-        customer_id uuid not null references public.customer_profiles(id) on delete cascade,
-        plugin_id text not null check (
-          plugin_id in ('square-calendar-sink', 'square-time-card-manager')
-        ),
-        config jsonb not null default '{}'::jsonb,
-        installed_at timestamptz not null default now(),
-        updated_at timestamptz not null default now(),
-        unique (customer_id, plugin_id)
-      );
-
-      alter table public.square_plugin_installations
-        add column if not exists customer_id uuid references public.customer_profiles(id) on delete cascade;
-
-      do $$
-      begin
-        if exists (
-          select 1
-          from information_schema.columns
-          where table_schema = 'public'
-            and table_name = 'square_plugin_installations'
-            and column_name = 'workspace_id'
-        ) then
-          execute 'alter table public.square_plugin_installations alter column workspace_id drop not null';
-        end if;
-      end
-      $$;
-
-      create unique index if not exists square_plugin_installations_customer_id_idx
-        on public.square_plugin_installations(customer_id, plugin_id)
-        where customer_id is not null;
-    `).then(() => undefined);
-  }
-
-  return squarePluginInstallationsTableReady;
-}
-
 export async function getSquarePluginInstallationsByCustomerId(customerId: string) {
-  await ensureSquarePluginInstallationsTable();
 
   const result = await db.query(
     `select id, customer_id, plugin_id, config, installed_at, updated_at
@@ -117,7 +68,6 @@ export async function getSquarePluginInstallation(input: {
   customerId: string;
   pluginId: SquarePluginId;
 }) {
-  await ensureSquarePluginInstallationsTable();
 
   const result = await db.query(
     `select id, customer_id, plugin_id, config, installed_at, updated_at
@@ -139,7 +89,6 @@ export async function upsertSquarePluginInstallation(input: {
   customerId: string;
   pluginId: SquarePluginId;
 }) {
-  await ensureSquarePluginInstallationsTable();
 
   const result = await db.query(
     `insert into public.square_plugin_installations (
@@ -162,7 +111,6 @@ export async function removeSquarePluginInstallation(input: {
   customerId: string;
   pluginId: SquarePluginId;
 }) {
-  await ensureSquarePluginInstallationsTable();
 
   const result = await db.query(
     `delete from public.square_plugin_installations
@@ -179,7 +127,6 @@ export async function removeSquarePluginInstallation(input: {
 }
 
 export async function removeAllSquarePluginInstallations(customerId: string) {
-  await ensureSquarePluginInstallationsTable();
 
   await db.query(
     `delete from public.square_plugin_installations
