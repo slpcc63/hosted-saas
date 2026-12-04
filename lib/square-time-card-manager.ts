@@ -2,7 +2,6 @@ import "server-only";
 
 import { db } from "@/lib/db";
 import type { CustomerProfile } from "@/packages/identity/customers";
-import { ensureCustomerProfilesTable } from "@/packages/identity/customers";
 import {
   getDefaultManagedSenderEmail,
   parseManagedSenderLocalPart,
@@ -148,12 +147,6 @@ export type TimeCardManagerAutomationBatchResult = {
     status: string;
   }>;
 };
-
-let timeCardManagerSettingsTableReady: Promise<void> | null = null;
-let timeCardManagerScheduleTableReady: Promise<void> | null = null;
-let timeCardManagerUsageTableReady: Promise<void> | null = null;
-let timeCardManagerAutomationRunsTableReady: Promise<void> | null = null;
-let timeCardManagerAlertLogTableReady: Promise<void> | null = null;
 
 function getDefaultPluginInstallConfig() {
   return {
@@ -490,122 +483,7 @@ export async function uninstallSquareTimeCardManager(customerId: string) {
   });
 }
 
-export async function ensureTimeCardManagerSettingsTable() {
-  await ensureCustomerProfilesTable();
-
-  if (!timeCardManagerSettingsTableReady) {
-    timeCardManagerSettingsTableReady = db.query(`
-      create extension if not exists pgcrypto;
-
-      create table if not exists public.square_time_card_manager_settings (
-        customer_id uuid primary key references public.customer_profiles(id) on delete cascade,
-        notification_mode text not null default 'email_only'
-          check (notification_mode in ('email_only', 'text_only', 'email_and_text')),
-        automation_enabled boolean not null default false,
-        created_at timestamptz not null default now(),
-        updated_at timestamptz not null default now()
-      );
-    `).then(() => undefined);
-  }
-
-  return timeCardManagerSettingsTableReady;
-}
-
-export async function ensureTimeCardManagerScheduleTable() {
-  await ensureCustomerProfilesTable();
-
-  if (!timeCardManagerScheduleTableReady) {
-    timeCardManagerScheduleTableReady = db.query(`
-      create extension if not exists pgcrypto;
-
-      create table if not exists public.square_time_card_manager_schedule_entries (
-        id uuid primary key default gen_random_uuid(),
-        customer_id uuid not null references public.customer_profiles(id) on delete cascade,
-        day_of_week integer not null check (day_of_week between 0 and 6),
-        run_time_local text not null,
-        timezone text not null default '${defaultTimezone}',
-        enabled boolean not null default true,
-        created_at timestamptz not null default now(),
-        updated_at timestamptz not null default now(),
-        unique (customer_id, day_of_week, run_time_local, timezone)
-      );
-    `).then(() => undefined);
-  }
-
-  return timeCardManagerScheduleTableReady;
-}
-
-export async function ensureTimeCardManagerUsageTable() {
-  await ensureCustomerProfilesTable();
-
-  if (!timeCardManagerUsageTableReady) {
-    timeCardManagerUsageTableReady = db.query(`
-      create extension if not exists pgcrypto;
-
-      create table if not exists public.square_time_card_manager_text_usage (
-        customer_id uuid not null references public.customer_profiles(id) on delete cascade,
-        billing_period_start timestamptz not null,
-        billing_period_end timestamptz not null,
-        texts_sent_count integer not null default 0,
-        updated_at timestamptz not null default now(),
-        primary key (customer_id, billing_period_start)
-      );
-    `).then(() => undefined);
-  }
-
-  return timeCardManagerUsageTableReady;
-}
-
-export async function ensureTimeCardManagerAutomationRunsTable() {
-  await ensureCustomerProfilesTable();
-  await ensureTimeCardManagerScheduleTable();
-
-  if (!timeCardManagerAutomationRunsTableReady) {
-    timeCardManagerAutomationRunsTableReady = db.query(`
-      create extension if not exists pgcrypto;
-
-      create table if not exists public.square_time_card_manager_automation_runs (
-        id uuid primary key default gen_random_uuid(),
-        customer_id uuid not null references public.customer_profiles(id) on delete cascade,
-        schedule_entry_id uuid not null references public.square_time_card_manager_schedule_entries(id) on delete cascade,
-        window_started_at timestamptz not null,
-        status text not null default 'started',
-        candidate_count integer not null default 0,
-        alerts_sent_count integer not null default 0,
-        error_message text,
-        created_at timestamptz not null default now(),
-        updated_at timestamptz not null default now(),
-        unique (schedule_entry_id, window_started_at)
-      );
-    `).then(() => undefined);
-  }
-
-  return timeCardManagerAutomationRunsTableReady;
-}
-
-export async function ensureTimeCardManagerAlertLogTable() {
-  await ensureCustomerProfilesTable();
-
-  if (!timeCardManagerAlertLogTableReady) {
-    timeCardManagerAlertLogTableReady = db.query(`
-      create extension if not exists pgcrypto;
-
-      create table if not exists public.square_time_card_manager_alert_log (
-        customer_id uuid not null references public.customer_profiles(id) on delete cascade,
-        timecard_id text not null,
-        first_alerted_at timestamptz not null default now(),
-        last_alerted_at timestamptz not null default now(),
-        alert_count integer not null default 1,
-        primary key (customer_id, timecard_id)
-      );
-    `).then(() => undefined);
-  }
-
-  return timeCardManagerAlertLogTableReady;
-}
-
 export async function getTimeCardManagerSettings(customerId: string) {
-  await ensureTimeCardManagerSettingsTable();
 
   const result = await db.query(
     `select customer_id, notification_mode, automation_enabled, created_at, updated_at
@@ -629,8 +507,6 @@ export async function getOrCreateTimeCardManagerSettings(customerId: string) {
     return existing;
   }
 
-  await ensureTimeCardManagerSettingsTable();
-
   const created = await db.query(
     `insert into public.square_time_card_manager_settings (
       customer_id
@@ -649,7 +525,6 @@ export async function upsertTimeCardManagerSettings(input: {
   customerId: string;
   notificationMode: TimeCardNotificationMode;
 }) {
-  await ensureTimeCardManagerSettingsTable();
 
   const result = await db.query(
     `insert into public.square_time_card_manager_settings (
@@ -670,7 +545,6 @@ export async function upsertTimeCardManagerSettings(input: {
 }
 
 export async function getTimeCardManagerScheduleEntries(customerId: string) {
-  await ensureTimeCardManagerScheduleTable();
 
   const result = await db.query(
     `select id, customer_id, day_of_week, run_time_local, timezone, enabled, created_at, updated_at
@@ -689,7 +563,6 @@ export async function addTimeCardManagerScheduleEntry(input: {
   runTimeLocal: string;
   timezone?: string;
 }) {
-  await ensureTimeCardManagerScheduleTable();
 
   const result = await db.query(
     `insert into public.square_time_card_manager_schedule_entries (
@@ -712,7 +585,6 @@ export async function removeTimeCardManagerScheduleEntry(input: {
   customerId: string;
   scheduleEntryId: string;
 }) {
-  await ensureTimeCardManagerScheduleTable();
 
   await db.query(
     `delete from public.square_time_card_manager_schedule_entries
@@ -734,7 +606,6 @@ export async function getTimeCardManagerCurrentUsage(input: {
   customerId: string;
   entitlement: TimeCardManagerEntitlement | null;
 }) {
-  await ensureTimeCardManagerUsageTable();
 
   if (!input.entitlement) {
     return null;
@@ -901,7 +772,6 @@ async function beginTimeCardManagerAutomationRun(input: {
   scheduleEntryId: string;
   windowStartedAt: Date;
 }) {
-  await ensureTimeCardManagerAutomationRunsTable();
 
   const result = await db.query(
     `insert into public.square_time_card_manager_automation_runs (
@@ -930,7 +800,6 @@ async function finalizeTimeCardManagerAutomationRun(input: {
   runId: string;
   status: string;
 }) {
-  await ensureTimeCardManagerAutomationRunsTable();
 
   const result = await db.query(
     `update public.square_time_card_manager_automation_runs
@@ -958,7 +827,6 @@ async function getAlertedTimecardIds(input: {
   customerId: string;
   timecardIds: string[];
 }) {
-  await ensureTimeCardManagerAlertLogTable();
 
   if (!input.timecardIds.length) {
     return new Set<string>();
@@ -979,7 +847,6 @@ async function recordAlertedTimecards(input: {
   customerId: string;
   timecardIds: string[];
 }) {
-  await ensureTimeCardManagerAlertLogTable();
 
   for (const timecardId of input.timecardIds) {
     await db.query(
@@ -1000,8 +867,6 @@ async function recordAlertedTimecards(input: {
 }
 
 async function getAutomationDueEntries(now: Date) {
-  await ensureTimeCardManagerSettingsTable();
-  await ensureTimeCardManagerScheduleTable();
 
   const result = await db.query(
     `select

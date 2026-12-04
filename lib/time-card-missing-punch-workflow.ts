@@ -6,7 +6,6 @@ import { db } from "@/lib/db";
 import { getAppOrigin } from "@/lib/deployment";
 import { sendTransactionalEmail } from "@/lib/email";
 import {
-  ensureTimeCardEmailWorkflowTables,
   type TimeCardConfirmationSettings
 } from "@/lib/time-card-email-workflow";
 import {
@@ -459,7 +458,6 @@ async function sendManagerSummary(settings: TimeCardConfirmationSettings, now: D
 }
 
 export async function runMissingPunchAutomationBatch(input?: { now?: Date }) {
-  await ensureTimeCardEmailWorkflowTables();
   const now = input?.now ?? new Date();
   if (!process.env.CRON_SECRET || !isMissingPunchWorkflowLive() || process.env.TIME_CARD_AUTOMATION_LIVE === "false") {
     return { now: now.toISOString(), status: "automation_disabled", customers: [] };
@@ -483,7 +481,6 @@ export async function runMissingPunchAutomationBatch(input?: { now?: Date }) {
 }
 
 export async function getPublicMissingPunchDigest(token: string): Promise<PublicMissingPunchDigest | null> {
-  await ensureTimeCardEmailWorkflowTables();
   if (!token || token.length > 200) return null;
   const digestResult = await db.query(
     `select digests.id, digests.period_start, digests.period_end, digests.token_expires_at,
@@ -526,7 +523,6 @@ export async function submitMissingPunchDigest(input: {
   responses: Array<{ code: "a" | "b"; missingPunchId: string; timeIn?: string; timeOut?: string }>;
   token: string;
 }) {
-  await ensureTimeCardEmailWorkflowTables();
   const digestResult = await db.query(
     `select id, token_expires_at, submitted_at from public.time_card_missing_punch_digests
      where response_token_hash = $1`,
