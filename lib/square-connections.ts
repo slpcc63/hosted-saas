@@ -2,7 +2,6 @@ import "server-only";
 
 import { legacySquareConnectionOwner } from "@/lib/extension-registry";
 import { db } from "@/lib/db";
-import { ensureCustomerProfilesTable } from "@/packages/identity/customers";
 import {
   getSquareEnvironmentLabel,
   refreshSquareAuthorization,
@@ -31,8 +30,6 @@ export type SquareConnection = {
   squareEnvironment: string;
   updatedAt: Date;
 };
-
-let squareConnectionsTableReady: Promise<void> | null = null;
 
 function parseScopes(value: unknown) {
   if (Array.isArray(value)) {
@@ -121,87 +118,10 @@ async function mapAndRewriteSquareConnection(row: Record<string, unknown>) {
   };
 }
 
-export async function ensureSquareConnectionsTable() {
-  await ensureCustomerProfilesTable();
-
-  if (!squareConnectionsTableReady) {
-    squareConnectionsTableReady = db.query(`
-      create extension if not exists pgcrypto;
-
-      create table if not exists public.square_connections (
-        id uuid primary key default gen_random_uuid(),
-        customer_id uuid not null references public.customer_profiles(id) on delete cascade,
-        plugin_id text,
-        merchant_id text not null,
-        access_token text not null,
-        refresh_token text not null,
-        expires_at timestamptz,
-        square_environment text not null,
-        authorized_scopes text[] not null default '{}',
-        connected_at timestamptz not null default now(),
-        updated_at timestamptz not null default now()
-      );
-
-      alter table public.square_connections
-        add column if not exists customer_id uuid references public.customer_profiles(id) on delete cascade;
-
-      alter table public.square_connections
-        add column if not exists plugin_id text;
-
-      do $$
-      begin
-        if exists (
-          select 1
-          from information_schema.columns
-          where table_schema = 'public'
-            and table_name = 'square_connections'
-            and column_name = 'workspace_id'
-        ) then
-          execute 'alter table public.square_connections alter column workspace_id drop not null';
-        end if;
-      end
-      $$;
-
-      do $$
-      begin
-        if not exists (
-          select 1
-          from pg_constraint
-          where conname = 'square_connections_plugin_id_check'
-            and conrelid = 'public.square_connections'::regclass
-        ) then
-          alter table public.square_connections
-            add constraint square_connections_plugin_id_check
-            check (
-              plugin_id is null or plugin_id in (
-                'square-calendar-sink',
-                'square-time-card-manager'
-              )
-            );
-        end if;
-      end
-      $$;
-
-      drop index if exists public.square_connections_customer_id_idx;
-
-      create unique index if not exists square_connections_customer_plugin_idx
-        on public.square_connections(customer_id, plugin_id)
-        where customer_id is not null and plugin_id is not null;
-
-      create unique index if not exists square_connections_legacy_customer_idx
-        on public.square_connections(customer_id)
-        where customer_id is not null and plugin_id is null;
-    `).then(() => undefined);
-  }
-
-  return squareConnectionsTableReady;
-}
-
 export async function getSquareConnection(input: {
   customerId: string;
   pluginId: SquarePluginId;
 }) {
-  await ensureSquareConnectionsTable();
 
   const result = await db.query(
     `select id, customer_id, plugin_id, merchant_id, access_token, refresh_token, expires_at,
@@ -298,7 +218,6 @@ export async function upsertSquareConnection(input: {
   pluginId: SquarePluginId;
   refreshToken: string;
 }) {
-  await ensureSquareConnectionsTable();
   const encrypted = encryptSquareConnectionTokens({
     accessToken: input.accessToken,
     customerId: input.customerId,

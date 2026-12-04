@@ -416,11 +416,18 @@ test("Square connections are stored and selected per product", async () => {
     "utf8"
   );
 
-  assert.match(source, /plugin_id text/);
-  assert.match(
-    source,
-    /square_connections_customer_plugin_idx[\s\S]*customer_id, plugin_id/
+  // PLAN 2.5 part 2d (owner-approved test edit, 2026-12-04): the table rules now live only in the
+  // migration files, so the schema checks read 0001_baseline instead of the runtime DDL that was removed.
+  const baseline = await readFile(
+    new URL("../db/migrations/0001_baseline.sql", import.meta.url),
+    "utf8"
   );
+  assert.match(baseline, /create table public\."square_connections" \([^;]*"plugin_id" text/);
+  assert.match(
+    baseline,
+    /CREATE UNIQUE INDEX square_connections_customer_plugin_idx ON public\.square_connections USING btree \(customer_id, plugin_id\)/
+  );
+  assert.doesNotMatch(baseline, /square_connections_customer_id_idx/);
   assert.match(source, /where customer_id = \$1 and plugin_id = \$2/);
   assert.match(source, /on conflict \(customer_id, plugin_id\)/);
   assert.match(source, /TCM[\s\S]*never falls back/);
