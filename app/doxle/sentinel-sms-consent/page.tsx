@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { doxleIcons } from "@/lib/doxle-meta";
 import { DoxleLegalShell, doxleLegalStyles as s } from "@/components/doxle/doxle-legal-shell";
 import { doxleSiteOrigin } from "@/lib/doxle-contact";
 
@@ -7,7 +8,8 @@ import { doxleSiteOrigin } from "@/lib/doxle-contact";
 export const metadata: Metadata = {
   title: "Sentinel text-message consent | Doxle",
   description: "How employees opt in to Sentinel's optional work text messages.",
-  alternates: { canonical: `${doxleSiteOrigin}/sentinel/sms-consent` }
+  alternates: { canonical: `${doxleSiteOrigin}/sentinel/sms-consent` },
+  icons: doxleIcons
 };
 
 export default function SentinelSmsConsentPage() {

@@ -17,11 +17,11 @@ test('public release excludes server functions, customer routes, public files an
     await writeFile(join(root, '.next/server/app/customer.html'), 'DO_NOT_SHIP');
     await writeFile(join(root, '.next/server/app/route.js'), 'DO_NOT_SHIP');
     await mkdir(join(root, '.next/server/app/doxle'), { recursive: true });
-    for (const name of ['index', 'privacy', 'terms', 'doxle/privacy', 'doxle/terms', 'doxle/sentinel-sms-consent']) await writeFile(join(root, `.next/server/app/${name}.html`), `<html><body>${name}</body></html>`);
+    for (const name of ['index', 'privacy', 'terms', 'doxle/privacy', 'doxle/terms', 'doxle/sentinel-sms-consent', 'doxle/home']) await writeFile(join(root, `.next/server/app/${name}.html`), `<html><body>${name}</body></html>`);
     await writeFile(join(root, '.next/static/chunks/menu.js'), 'public menu');
     const output = await packagePublicSite(root);
     assert.deepEqual((await readdir(output)).sort(), ['config.json', 'static']);
-    assert.deepEqual((await readdir(join(output, 'static'))).sort(), ['404.html', '_next', 'doxle-privacy.html', 'doxle-sentinel-sms-consent.html', 'doxle-terms.html', 'index.html', 'privacy.html', 'terms.html']);
+    assert.deepEqual((await readdir(join(output, 'static'))).sort(), ['404.html', '_next', 'doxle-404.html', 'doxle-index.html', 'doxle-privacy.html', 'doxle-robots.txt', 'doxle-sentinel-sms-consent.html', 'doxle-sitemap.xml', 'doxle-terms.html', 'index.html', 'privacy.html', 'terms.html']);
     assert.equal(await readFile(join(output, 'static/_next/static/chunks/menu.js'), 'utf8'), 'public menu');
     const config = JSON.parse(await readFile(join(output, 'config.json'), 'utf8'));
     assert.equal(config.version, 3);
@@ -32,6 +32,10 @@ test('public release excludes server functions, customer routes, public files an
     const doxlePrivacy = config.routes.find(route => route.src === '/privacy/?$' && route.has);
     assert.deepEqual(doxlePrivacy.has, [{ type: 'host', value: 'www.doxleapps.com' }]);
     assert.ok(config.routes.indexOf(doxlePrivacy) < config.routes.indexOf(slpccPrivacy));
+    const doxleHome = config.routes.find(route => route.dest === '/doxle-index.html');
+    assert.deepEqual(doxleHome.has, [{ type: 'host', value: 'www.doxleapps.com' }]);
+    const sitemap = await readFile(join(output, 'static/doxle-sitemap.xml'), 'utf8');
+    assert.match(sitemap, /<loc>https:\/\/www\.doxleapps\.com\/privacy<\/loc>/);
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 
