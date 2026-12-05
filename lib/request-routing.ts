@@ -3,7 +3,7 @@ import "server-only";
 import { headers } from "next/headers";
 
 import { getMarketingOrigin, isPreviewDeployment } from "@/lib/deployment";
-import { getQaFocusHomePath, isApplicationHostname } from "@/lib/product-host";
+import { isApplicationHostname, isQaFocusHostname } from "@/lib/product-host";
 import { getProductRuntime } from "@/lib/product-runtime";
 import { computePublicRouting } from "@/lib/public-routing";
 
@@ -11,7 +11,8 @@ export async function getPublicRouting() {
   const requestHeaders = await headers();
   const hostname = requestHeaders.get("host")?.split(":")[0] ?? "";
   const hostMatchesApplication = isApplicationHostname(hostname);
-  const qaFocusHomePath = getQaFocusHomePath(hostname);
+  // QA opens the normal dashboard like live (owner, Dec 2026); links stay on QA's own host.
+  const qaHost = isQaFocusHostname(hostname);
   const preview = isPreviewDeployment() && hostname.endsWith(".vercel.app");
   const productRuntime = getProductRuntime();
   const { appHomePath, appHost, dashboardPath, signInPath } = computePublicRouting({
@@ -19,9 +20,9 @@ export async function getPublicRouting() {
     hostname,
     preview,
     productRuntime,
-    qaFocusHomePath
+    qaFocusHomePath: null
   });
-  const launchProductHref = qaFocusHomePath
+  const launchProductHref = qaHost
     ? signInPath
     : preview
     ? `/sign-in?next=${encodeURIComponent("/app/dashboard")}`

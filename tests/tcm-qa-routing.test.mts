@@ -14,11 +14,17 @@ const qaEnvironment = {
   TCM_QA_HOST: "qa.tcm.slpcc63.com"
 };
 
-test("TCM QA is an application host with a product-specific landing page", () => {
+// Owner-approved test edit (2026-12-05, doxleapps.com move step 0c): QA behaves like live and opens
+// the normal dashboard instead of landing straight in Sentinel.
+test("TCM QA is an application host that opens the normal dashboard", () => {
   assert.equal(isQaFocusHostname("qa.tcm.slpcc63.com", qaEnvironment), true);
   assert.equal(isApplicationHostname("qa.tcm.slpcc63.com", qaEnvironment), true);
   assert.equal(
     getApplicationRewritePath("/", "qa.tcm.slpcc63.com", qaEnvironment),
+    "/app"
+  );
+  assert.equal(
+    getApplicationRewritePath("/time-card-manager", "qa.tcm.slpcc63.com", qaEnvironment),
     "/app/time-card-manager"
   );
   assert.equal(

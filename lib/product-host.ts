@@ -59,11 +59,9 @@ export function getApplicationRewritePath(
   hostname: string,
   environment: ProductHostEnvironment = process.env as ProductHostEnvironment
 ) {
-  const qaFocusHomePath = pathname === "/" ? getQaFocusHomePath(hostname, environment) : null;
-
-  if (qaFocusHomePath) {
-    return `/app${qaFocusHomePath}`;
-  }
-
+  // QA behaves like live: its home page is the normal dashboard, not one product's page
+  // (owner, Dec 2026). The QA hostname is still recognized as an app host above.
+  void hostname;
+  void environment;
   return pathname === "/" ? "/app" : `/app${pathname}`;
 }
