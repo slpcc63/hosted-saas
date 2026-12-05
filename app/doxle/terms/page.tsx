@@ -25,7 +25,7 @@ export default function DoxleTermsPage() {
 
     <h2>Square and calendars</h2>
     <p>Square handles seller authorization and remains the source of truth for published schedules and timecards. Cadence is read-only; updates depend on Square publishing and on how often your calendar app refreshes, so don’t rely on it for urgent schedule changes.</p>
-    <p>When an employee misses a clock-in or clock-out, they can tell Sentinel the times they actually worked. Sentinel adds or completes their Square timecard with those times only when the business has turned on Square updates, has given permission to change timecards, and the reported times are approved (by a manager, or automatically if the business chose that). Reported times that don’t fit the scheduled shift always go to a manager instead. Employers remain responsible for checking their official schedules, timekeeping, payroll and employment records.</p>
+    <p>When an employee misses a clock-in or clock-out, they can tell Sentinel the times they actually worked. Sentinel adds or completes their Square timecard with those times only when the business has turned on Square updates, has given permission to change timecards, and the reported times are approved (by a manager, or automatically if the business chose that). Reported times that are far outside the scheduled shift, or that don’t add up, always go to a manager instead. Employers remain responsible for checking their official schedules, timekeeping, payroll and employment records.</p>
     <p>Doxle is a separate service from Square. Square and the calendar, email, messaging and hosting services involved have their own terms.</p>
 
     <h2>Handoff prototype</h2>
