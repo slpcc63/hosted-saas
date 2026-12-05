@@ -1,5 +1,5 @@
 // Doxle public contact details for the doxleapps.com legal pages.
-// PENDING Shannon's confirmation: the support mailbox must exist and be monitored before release.
+// Confirmed by Shannon on December 5, 2026 (forwards to his mailbox).
 export const doxleSupportEmail = "support@doxleapps.com";
 export const doxleSupportHref = `mailto:${doxleSupportEmail}`;
 // Sentinel's text-message number (same number as the approved campaign).
