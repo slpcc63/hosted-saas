@@ -3,7 +3,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 
 import { db } from "@/lib/db";
-import { getAppOrigin } from "@/lib/deployment";
+import { getAppOrigin, getSmsLinkOrigin } from "@/lib/deployment";
 import { sendTransactionalEmail } from "@/lib/email";
 import { getValidSquareConnection } from "@/lib/square-connections";
 import { hasSquareScopes, searchSquareTeamMembers } from "@/lib/square";
@@ -714,7 +714,7 @@ export async function createAndSendTimeCardConfirmationRequest(input: {
     (typeof employee.company_name === "string" && employee.company_name.trim()) ||
     (typeof employee.contact_name === "string" && employee.contact_name.trim()) ||
     "Your employer";
-  const responseUrl = `${getAppOrigin()}/app/time-card-response/${encodeURIComponent(token)}`;
+  const responseUrl = `${getSmsLinkOrigin()}/app/time-card-response/${encodeURIComponent(token)}`;
 
   await db.query(
     `insert into public.time_card_confirmation_audit_events (
@@ -845,7 +845,7 @@ export async function resendTimeCardConfirmationRequest(input: {
   const periodStart = String(request.period_start).slice(0, 10);
   const periodEnd = String(request.period_end).slice(0, 10);
   const employeeName = String(request.employee_name);
-  const responseUrl = `${getAppOrigin()}/app/time-card-response/${encodeURIComponent(token)}`;
+  const responseUrl = `${getSmsLinkOrigin()}/app/time-card-response/${encodeURIComponent(token)}`;
 
   const claimResult = await db.query(
      `update public.time_card_confirmation_requests

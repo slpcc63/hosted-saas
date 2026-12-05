@@ -3,7 +3,7 @@ import "server-only";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import { db } from "@/lib/db";
-import { getAppOrigin } from "@/lib/deployment";
+import { getAppOrigin, getSmsLinkOrigin } from "@/lib/deployment";
 import { sendTransactionalEmail } from "@/lib/email";
 import {
   type TimeCardConfirmationSettings
@@ -160,7 +160,7 @@ async function sendSpecificMissingPunchRequest(input: {
   if (!requestResult.rows[0]) return { status: "skipped_already_created" };
 
   const requestId = String(requestResult.rows[0].id);
-  const responseUrl = `${getAppOrigin()}/app/time-card-response/${encodeURIComponent(token)}`;
+  const responseUrl = `${getSmsLinkOrigin()}/app/time-card-response/${encodeURIComponent(token)}`;
   const companyName = String(row.company_name || row.contact_name || "Your employer");
   const shiftLabel = formatShift({
     startAt: new Date(String(row.scheduled_start_at)),
@@ -349,7 +349,7 @@ async function sendWeeklyDigest(input: {
       [digestId, missingPunchId]
     );
   }
-  const responseUrl = `${getAppOrigin()}/app/time-card-digest/${encodeURIComponent(token)}`;
+  const responseUrl = `${getSmsLinkOrigin()}/app/time-card-digest/${encodeURIComponent(token)}`;
   const companyName = String(employee.company_name || employee.contact_name || "Your employer");
   let delivered = false;
   if (isEmail(employee.email)) {
