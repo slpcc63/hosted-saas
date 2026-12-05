@@ -29,8 +29,6 @@ export type UpsertCustomerProfileInput = {
   status?: string;
 };
 
-let customerProfilesTableReady: Promise<void> | null = null;
-
 function mapCustomerProfile(row: Record<string, unknown>): CustomerProfile {
   return {
     id: String(row.id),
@@ -46,34 +44,7 @@ function mapCustomerProfile(row: Record<string, unknown>): CustomerProfile {
   };
 }
 
-export async function ensureCustomerProfilesTable() {
-  if (!customerProfilesTableReady) {
-    customerProfilesTableReady = db.query(`
-      create extension if not exists pgcrypto;
-
-      create table if not exists public.customer_profiles (
-        id uuid primary key default gen_random_uuid(),
-        user_id text not null unique,
-        email text not null unique,
-        company_name text,
-        contact_name text,
-        phone text,
-        status text not null default 'active',
-        stripe_customer_id text unique,
-        created_at timestamptz not null default now(),
-        updated_at timestamptz not null default now()
-      );
-
-      alter table public.customer_profiles
-        add column if not exists stripe_customer_id text unique;
-    `).then(() => undefined);
-  }
-
-  return customerProfilesTableReady;
-}
-
 export async function getCustomerByUserId(userId: string) {
-  await ensureCustomerProfilesTable();
 
   const result = await db.query(
     `select id, user_id, email, company_name, contact_name, phone, status, stripe_customer_id, created_at, updated_at
@@ -91,7 +62,6 @@ export async function getCustomerByUserId(userId: string) {
 }
 
 export async function getCustomerByIdForUser(customerId: string, userId: string) {
-  await ensureCustomerProfilesTable();
 
   const result = await db.query(
     `select id, user_id, email, company_name, contact_name, phone, status, stripe_customer_id, created_at, updated_at
@@ -109,7 +79,6 @@ export async function getCustomerByIdForUser(customerId: string, userId: string)
 }
 
 export async function upsertCustomerProfile(input: UpsertCustomerProfileInput) {
-  await ensureCustomerProfilesTable();
 
   const result = await db.query(
     `insert into public.customer_profiles (
@@ -143,7 +112,6 @@ export async function upsertCustomerProfile(input: UpsertCustomerProfileInput) {
 }
 
 export async function setStripeCustomerId(customerId: string, stripeCustomerId: string) {
-  await ensureCustomerProfilesTable();
 
   const result = await db.query(
     `update public.customer_profiles
@@ -162,7 +130,6 @@ export async function setStripeCustomerId(customerId: string, stripeCustomerId: 
 }
 
 export async function getOrCreateCustomerProfile(input: UpsertCustomerProfileInput) {
-  await ensureCustomerProfilesTable();
 
   const row = await getOrCreateCustomerProfileRow(
     (statement, values) => db.query(statement, values),
@@ -174,7 +141,6 @@ export async function getOrCreateCustomerProfile(input: UpsertCustomerProfileInp
 
 export async function requireCurrentCustomer(nextPath: string) {
   const session = await requireSession(nextPath);
-  await ensureCustomerProfilesTable();
   const row = await getAuthenticatedCustomerProfileRow(
     (statement, values) => db.query(statement, values),
     session.user
