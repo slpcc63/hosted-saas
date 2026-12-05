@@ -136,3 +136,31 @@ export function getBetterAuthTrustedOrigins(
     )
   );
 }
+
+// Address used in links sent to employees by text or opt-in email (time-card response and digest
+// pages). Set SMS_LINK_ORIGIN to keep those links on the address the approved Twilio A2P campaign
+// lists (https://app.slpcc63.com) after the app's own address changes (owner decision, 2026-12-05).
+// Unset: same as getAppOrigin(), i.e. no change.
+export function getSmsLinkOrigin(environment: NodeJS.ProcessEnv = process.env) {
+  return parseSmsLinkOrigin(environment.SMS_LINK_ORIGIN) ?? getAppOrigin(environment);
+}
+
+export function parseSmsLinkOrigin(value: string | undefined) {
+  const configured = value?.trim();
+
+  if (!configured) {
+    return null;
+  }
+
+  try {
+    const parsed = new URL(configured);
+
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.pathname !== "/" || parsed.search || parsed.hash) {
+      return null;
+    }
+
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
