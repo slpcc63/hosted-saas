@@ -1,4 +1,5 @@
 import { SiteHeader } from "@/components/site-header";
+import { getDefaultManagedSenderEmail, getManagedSenderDomain } from "@/lib/email";
 import {
   openBillingPortalAction,
   subscribeToPlanAction
@@ -97,8 +98,8 @@ export default async function SubscriptionsPage({ searchParams }: SubscriptionsP
                           <strong>Sender</strong>
                           {typeof subscription.customSettings.notificationSenderLocalPart === "string" &&
                           subscription.customSettings.notificationSenderLocalPart
-                            ? `${subscription.customSettings.notificationSenderLocalPart}@slpcc63.com`
-                            : "notifications@slpcc63.com"}
+                            ? `${subscription.customSettings.notificationSenderLocalPart}@${getManagedSenderDomain()}`
+                            : getDefaultManagedSenderEmail()}
                         </div>
                       ) : null}
                     </div>
