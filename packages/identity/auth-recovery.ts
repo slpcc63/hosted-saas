@@ -15,7 +15,7 @@ export async function sendPasswordResetEmail(input: {
   });
 
   await sendTransactionalEmail({
-    fromName: "SLPCC63 Security",
+    fromName: "Doxle",
     html: content.html,
     subject: content.subject,
     text: content.text,
