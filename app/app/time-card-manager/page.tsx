@@ -1,4 +1,5 @@
 import { SiteHeader } from "@/components/site-header";
+import { getManagedSenderDomain } from "@/lib/email";
 import {
   addTimeCardManagerScheduleEntryAction,
   removeTimeCardManagerScheduleEntryAction,
@@ -135,7 +136,7 @@ export default async function TimeCardManagerPage({
             {params?.error === "sender_invalid" ? (
               <p className="form-error">
                 Choose a sender address with at least 3 letters or numbers. We will add
-                `@slpcc63.com` automatically.
+                `@{getManagedSenderDomain()}` automatically.
               </p>
             ) : null}
             {params?.error === "sender_subscription_missing" ? (
@@ -292,7 +293,7 @@ export default async function TimeCardManagerPage({
                         <h2>Email sender address</h2>
                         <p>
                           Each subscription can claim one sender address on the shared
-                          `slpcc63.com` domain.
+                          `{getManagedSenderDomain()}` domain.
                         </p>
                       </div>
                       <span className="status-chip">
@@ -309,7 +310,7 @@ export default async function TimeCardManagerPage({
                             name="senderLocalPart"
                             placeholder="spikescoffeeandteas"
                           />
-                          <span className="field-suffix">@slpcc63.com</span>
+                          <span className="field-suffix">@{getManagedSenderDomain()}</span>
                         </div>
                       </label>
                       <p className="auth-helper">
