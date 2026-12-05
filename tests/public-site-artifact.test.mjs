@@ -16,16 +16,22 @@ test('public release excludes server functions, customer routes, public files an
     await writeFile(join(root, 'public/private.csv'), 'DO_NOT_SHIP');
     await writeFile(join(root, '.next/server/app/customer.html'), 'DO_NOT_SHIP');
     await writeFile(join(root, '.next/server/app/route.js'), 'DO_NOT_SHIP');
-    for (const name of ['index', 'privacy', 'terms']) await writeFile(join(root, `.next/server/app/${name}.html`), `<html><body>${name}</body></html>`);
+    await mkdir(join(root, '.next/server/app/doxle'), { recursive: true });
+    for (const name of ['index', 'privacy', 'terms', 'doxle/privacy', 'doxle/terms', 'doxle/sentinel-sms-consent']) await writeFile(join(root, `.next/server/app/${name}.html`), `<html><body>${name}</body></html>`);
     await writeFile(join(root, '.next/static/chunks/menu.js'), 'public menu');
     const output = await packagePublicSite(root);
     assert.deepEqual((await readdir(output)).sort(), ['config.json', 'static']);
-    assert.deepEqual((await readdir(join(output, 'static'))).sort(), ['404.html', '_next', 'index.html', 'privacy.html', 'terms.html']);
+    assert.deepEqual((await readdir(join(output, 'static'))).sort(), ['404.html', '_next', 'doxle-privacy.html', 'doxle-sentinel-sms-consent.html', 'doxle-terms.html', 'index.html', 'privacy.html', 'terms.html']);
     assert.equal(await readFile(join(output, 'static/_next/static/chunks/menu.js'), 'utf8'), 'public menu');
     const config = JSON.parse(await readFile(join(output, 'config.json'), 'utf8'));
     assert.equal(config.version, 3);
     assert.equal(config.routes.at(-1).status, 404);
     assert.ok(config.routes.every(route => !route.middlewarePath));
+    const slpccPrivacy = config.routes.find(route => route.src === '/privacy/?$' && !route.has);
+    assert.equal(slpccPrivacy.dest, '/privacy.html');
+    const doxlePrivacy = config.routes.find(route => route.src === '/privacy/?$' && route.has);
+    assert.deepEqual(doxlePrivacy.has, [{ type: 'host', value: 'www.doxleapps.com' }]);
+    assert.ok(config.routes.indexOf(doxlePrivacy) < config.routes.indexOf(slpccPrivacy));
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 
