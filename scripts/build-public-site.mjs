@@ -7,7 +7,13 @@ import { pathToFileURL } from 'node:url';
 // customer data, or server code can be copied to the deployment.
 export async function packagePublicSite(root) {
   const output = resolve(root, '.vercel/output');
-  const pages = [['index.html', 'index.html'], ['privacy.html', 'privacy.html'], ['terms.html', 'terms.html']];
+  const pages = [
+    ['index.html', 'index.html'], ['privacy.html', 'privacy.html'], ['terms.html', 'terms.html'],
+    // Doxle legal pages: served only on www.doxleapps.com (routes below). The SLPCC63 pages above stay
+    // unchanged on www.slpcc63.com until the new Twilio campaign is approved.
+    ['doxle/privacy.html', 'doxle-privacy.html'], ['doxle/terms.html', 'doxle-terms.html'],
+    ['doxle/sentinel-sms-consent.html', 'doxle-sentinel-sms-consent.html']
+  ];
   const contents = await Promise.all(pages.map(async ([source, target]) => {
     const html = await readFile(resolve(root, '.next/server/app', source), 'utf8');
     if (!html.includes('<html') || !html.includes('</html>')) throw new Error(`Public page is not prerendered HTML: ${source}`);
@@ -23,6 +29,11 @@ export async function packagePublicSite(root) {
     version: 3,
     routes: [
       { src: '/.*', headers: { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin' }, continue: true },
+      { src: '/(.*)', has: [{ type: 'host', value: 'doxleapps.com' }], status: 308, headers: { Location: 'https://www.doxleapps.com/$1' } },
+      { src: '/privacy/?$', has: [{ type: 'host', value: 'www.doxleapps.com' }], dest: '/doxle-privacy.html' },
+      { src: '/terms/?$', has: [{ type: 'host', value: 'www.doxleapps.com' }], dest: '/doxle-terms.html' },
+      { src: '/sentinel/sms-consent/?$', has: [{ type: 'host', value: 'www.doxleapps.com' }], dest: '/doxle-sentinel-sms-consent.html' },
+      { src: '/doxle-[^/]*$', missing: [{ type: 'host', value: 'www.doxleapps.com' }], status: 404, dest: '/404.html' },
       { src: '/privacy/?$', dest: '/privacy.html' },
       { src: '/terms/?$', dest: '/terms.html' },
       { src: '/sign-in/?$', status: 307, headers: { Location: 'https://app.slpcc63.com/sign-in' } },
