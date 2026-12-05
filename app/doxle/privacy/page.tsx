@@ -13,7 +13,7 @@ const mail = <a href={doxleSupportHref}>{doxleSupportEmail}</a>;
 
 export default function DoxlePrivacyPage() {
   return <DoxleLegalShell>
-    <p className={s.eyebrow}>Updated [DATE OF APPROVAL]</p>
+    <p className={s.eyebrow}>Updated December 5, 2026</p>
     <h1>Privacy Policy</h1>
     <p>This notice describes information handled by Doxle through doxleapps.com, the Doxle dashboard at app.doxleapps.com, Cadence, Sentinel and the Handoff prototype. For privacy questions or requests, contact {mail}.</p>
 
@@ -27,7 +27,7 @@ export default function DoxlePrivacyPage() {
 
     <h2>Sentinel and employee responses</h2>
     <p>Information can include employee names, work email addresses, optional mobile numbers, schedules, timecards, missing-punch records, time confirmations, message-delivery details, replies, notification preferences, consent records and manager review history. Doxle uses it to ask employees to confirm time, send enabled notifications, collect responses, support manager review, keep an audit trail, and operate and secure the service.</p>
-    <p>When a business has turned on Square updates and given Doxle permission to change timecards, an approved missing-punch correction can be written to the employee’s Square timecard. Otherwise a manager reviews responses and Square isn’t changed.</p>
+    <p>When a business has turned on Square updates and given Doxle permission to change timecards, the approved times an employee reports for a missed clock-in or clock-out can be added to their Square timecard. Otherwise a manager reviews responses and Square isn’t changed.</p>
     <p>Private response and digest links work without an account. Keep them private, and ask your manager for a new one if a link is missing, expired or exposed.</p>
 
     <h2>Handoff prototype</h2>
