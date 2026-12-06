@@ -15,7 +15,8 @@ import { doxleAppSignIn, doxlePilotHref, handoffPrototypeUrl, sentinelDemoHref }
 // The homepage catalog (decisions Dec 1–3, 2026). Not listed on purpose: Lens, Roster, Tether, Alexa Alarms for Trace, Compass.
 export type Platform = "square" | "mac" | "ios" | "android";
 export type Product = {
-  id: string; name: string; icon: StaticImageData; desc: string; status: string;
+  id: string; name: string; icon?: StaticImageData; // no icon yet: the card shows "Icon to come"
+  desc: string; status: string;
   platforms: Platform[]; chips: string[];
   primary?: { label: string; href: string; note?: string }; secondary?: { label: string; href: string };
 };
@@ -45,6 +46,8 @@ export const apps: Product[] = [
     desc: "Know what to do next and what can wait. Cue weighs your real commitments and how long things take, so you can decide what fits before you head out." },
   { id: "trace", name: "Trace", icon: trace, status: "In development", platforms: ["ios"], chips: ["iPhone", "iPad"],
     desc: "Your work shifts, in your calendar. Trace turns a posted schedule PDF and Square schedule-update emails into calendar events you review first, with optional wake-up alarms. The iPad app also runs on Mac." },
+  { id: "reprise", name: "Reprise", status: "In development", platforms: ["ios"], chips: ["iPhone"],
+    desc: "Hear it again. A personal iPhone app that turns voice recordings into searchable conversations, with speaker recognition, editable conversation markers, clear transcripts and adjustable audio enhancement that keeps the feeling of the room." },
   { id: "duke", name: "Duke", icon: duke, status: "Early planning", platforms: ["ios"], chips: ["iPhone"],
     desc: "A personal AI companion that remembers what matters. Duke helps with everyday tasks, picks up where your conversations left off, and keeps your insights in a memory record you own and can take with you." },
   { id: "portal", name: "Portal", icon: portal, status: "Early planning", platforms: ["ios", "mac", "android"], chips: ["iPhone", "Mac", "Android", "Windows (later)"],
