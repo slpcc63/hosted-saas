@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { doxleIcons } from "@/lib/doxle-meta";
 import { DoxleLegalShell, doxleLegalStyles as s } from "@/components/doxle/doxle-legal-shell";
 import { doxleSiteOrigin, doxleSmsNumberDisplay, doxleSmsNumberHref, doxleSupportEmail, doxleSupportHref } from "@/lib/doxle-contact";
 
@@ -6,7 +7,8 @@ import { doxleSiteOrigin, doxleSmsNumberDisplay, doxleSmsNumberHref, doxleSuppor
 export const metadata: Metadata = {
   title: "Terms of Use and SMS Terms | Doxle",
   description: "Terms for the Doxle website, pilot and prototype access, and Sentinel's optional employee text messages.",
-  alternates: { canonical: `${doxleSiteOrigin}/terms` }
+  alternates: { canonical: `${doxleSiteOrigin}/terms` },
+  icons: doxleIcons
 };
 
 const mail = <a href={doxleSupportHref}>{doxleSupportEmail}</a>;

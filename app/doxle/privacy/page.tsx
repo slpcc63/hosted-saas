@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { doxleIcons } from "@/lib/doxle-meta";
 import { DoxleLegalShell, doxleLegalStyles as s } from "@/components/doxle/doxle-legal-shell";
 import { doxleOperatorName, doxleSiteOrigin, doxleSupportEmail, doxleSupportHref } from "@/lib/doxle-contact";
 
@@ -6,7 +7,8 @@ import { doxleOperatorName, doxleSiteOrigin, doxleSupportEmail, doxleSupportHref
 export const metadata: Metadata = {
   title: "Privacy Policy | Doxle",
   description: "How Doxle handles information for its website, dashboard, Cadence, Sentinel and the Handoff prototype, including text-message consent.",
-  alternates: { canonical: `${doxleSiteOrigin}/privacy` }
+  alternates: { canonical: `${doxleSiteOrigin}/privacy` },
+  icons: doxleIcons
 };
 
 const mail = <a href={doxleSupportHref}>{doxleSupportEmail}</a>;

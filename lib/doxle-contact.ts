@@ -9,3 +9,7 @@ export const doxleSmsNumberHref = "tel:+15722216137";
 export const doxleOperatorName: string | null = "Shannon Phillips (Sole Proprietor)";
 export const doxleSiteOrigin = "https://www.doxleapps.com";
 export const doxleAppSignIn = "https://app.slpcc63.com/sign-in"; // switch to app.doxleapps.com after Platform's production move
+// Handoff prototype: the accepted Oct 23 destination. Raw vercel.app address until a branded host exists (M10).
+export const handoffPrototypeUrl = "https://closing-checklist-platform.vercel.app";
+export const doxlePilotHref = `mailto:${doxleSupportEmail}?subject=${encodeURIComponent("Doxle pilot request")}`;
+export const sentinelDemoHref = `mailto:${doxleSupportEmail}?subject=${encodeURIComponent("Sentinel demo request")}`;
