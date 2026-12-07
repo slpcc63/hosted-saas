@@ -34,6 +34,17 @@ test('public release excludes server functions, customer routes, public files an
     assert.ok(config.routes.indexOf(doxlePrivacy) < config.routes.indexOf(slpccPrivacy));
     const doxleHome = config.routes.find(route => route.dest === '/doxle-index.html');
     assert.deepEqual(doxleHome.has, [{ type: 'host', value: 'www.doxleapps.com' }]);
+    // Old SLPCC63 hosts redirect to Doxle, except the frozen campaign pages (/privacy, /terms) and their assets.
+    const slpccRedirects = config.routes.filter(route => route.status === 308 && route.has?.[0].value.endsWith('slpcc63.com'));
+    assert.deepEqual(slpccRedirects.map(route => route.has[0].value), ['slpcc63.com', 'www.slpcc63.com']);
+    for (const route of slpccRedirects) {
+      assert.equal(route.headers.Location, 'https://www.doxleapps.com/$1');
+      assert.ok(config.routes.indexOf(route) < config.routes.findIndex(r => r.handle === 'filesystem'));
+      const matches = path => new RegExp(route.src).test(path);
+      for (const kept of ['/privacy', '/privacy/', '/privacy.html', '/terms', '/terms/', '/terms.html', '/_next/static/app.css']) assert.equal(matches(kept), false, kept);
+      for (const moved of ['/', '/index.html', '/pricing', '/privacy-old', '/terms/extra']) assert.equal(matches(moved), true, moved);
+      assert.equal('/pricing'.replace(new RegExp(route.src), '$1'), 'pricing');
+    }
     const sitemap = await readFile(join(output, 'static/doxle-sitemap.xml'), 'utf8');
     assert.match(sitemap, /<loc>https:\/\/www\.doxleapps\.com\/privacy<\/loc>/);
   } finally { await rm(root, { recursive: true, force: true }); }

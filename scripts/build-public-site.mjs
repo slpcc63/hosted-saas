@@ -8,6 +8,8 @@ import { pathToFileURL } from 'node:url';
 const doxleOrigin = 'https://www.doxleapps.com';
 // Switch to https://app.doxleapps.com/sign-in after Platform's production move (keep in step with lib/doxle-contact.ts).
 const doxleSignIn = 'https://app.slpcc63.com/sign-in';
+// Everything on the old SLPCC63 hosts except the frozen legal pages and their assets.
+const slpccRedirectSrc = '^/(?!(?:privacy|terms)(?:/|\\.html)?$|_next/)(.*)';
 
 export async function packagePublicSite(root) {
   const output = resolve(root, '.vercel/output');
@@ -51,6 +53,9 @@ export async function packagePublicSite(root) {
       { src: '/sign-in/?$', status: 307, headers: { Location: 'https://app.slpcc63.com/sign-in' } },
       { src: '/app/?$', status: 307, headers: { Location: 'https://app.slpcc63.com/dashboard' } },
       { src: '/(?:app/)?(dashboard|calendar-sink|time-card-manager|subscriptions|account)/?$', status: 307, headers: { Location: 'https://app.slpcc63.com/$1' } },
+      // Old SLPCC63 marketing names go to Doxle, path kept. Excluded until the new Twilio campaign is approved:
+      // /privacy and /terms (frozen campaign URLs), their .html files and the /_next assets they load.
+      ...['slpcc63.com', 'www.slpcc63.com'].map(host => ({ src: slpccRedirectSrc, has: [{ type: 'host', value: host }], status: 308, headers: { Location: `${doxleOrigin}/$1` } })),
       { handle: 'filesystem' },
       { src: '/.*', has: [{ type: 'host', value: 'www.doxleapps.com' }], status: 404, dest: '/doxle-404.html' },
       { src: '/.*', status: 404, dest: '/404.html' }
