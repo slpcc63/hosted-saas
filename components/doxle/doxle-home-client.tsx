@@ -24,7 +24,7 @@ const filters: [Platform | "all", string][] = [["all", "All"], ["mac", "Mac"], [
 
 function Card({ p, extension }: { p: Product; extension: boolean }) {
   return <article className={s.card} id={p.id}>
-    <img src={p.icon.src} alt="" width={64} height={64} loading="lazy" />
+    {p.icon ? <img src={p.icon.src} alt="" width={64} height={64} loading="lazy" /> : <div className={s.noIcon} aria-hidden="true">Icon to come</div>}
     <div className={s.cardBody}>
       <h3>{p.name}</h3>
       <p className={s.desc}>{p.desc}</p>
