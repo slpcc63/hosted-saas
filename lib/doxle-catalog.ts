@@ -25,22 +25,22 @@ export type Product = {
 
 export const extensions: Product[] = [
   { id: "cadence", name: "Cadence", icon: cadence, status: "Pilot starting soon", platforms: ["square"], chips: ["Square", "Web"],
-    tagline: "Square schedules in every calendar.",
+    tagline: "Keep your calendars in step.",
     desc: "Each team member gets a private feed of their Square shifts for Apple Calendar, Google Calendar and other calendar apps.",
     primary: { label: "Join the pilot list", href: doxlePilotHref }, secondary: { label: "Sign in", href: doxleAppSignIn } },
   { id: "sentinel", name: "Sentinel", icon: sentinel, status: "Assisted demo", platforms: ["square"], chips: ["Square", "Web"],
-    tagline: "Catch missed punches before they pile up.",
+    tagline: "Catch missed punches before they add up.",
     desc: "Sentinel spots missing clock-ins and clock-outs in Square, asks the employee for their real times by text or email, and sends the answers for review. Square is only updated after approval, and only if you turn that on.",
     primary: { label: "Request a demo", href: sentinelDemoHref }, secondary: { label: "Sign in", href: doxleAppSignIn } },
   { id: "handoff", name: "Handoff", icon: handoff, status: "Interactive prototype", platforms: ["square"], chips: ["Square", "Web"],
-    tagline: "A closing checklist your crew can follow at the end of every shift.",
-    desc: "Try the interactive prototype: it uses sample data and changes nothing in Square.",
+    tagline: "Leave the next shift ready.",
+    desc: "Helps teams complete every shift’s tasks and set each other up for success. Try the interactive prototype: it uses sample data and changes nothing in Square.",
     primary: { label: "Open prototype", href: handoffPrototypeUrl, note: "Opens the prototype on a separate test address." } }
 ];
 
 export const apps: Product[] = [
   { id: "dispatch", name: "Dispatch", icon: dispatch, status: "In development", platforms: ["mac"], chips: ["Mac"],
-    tagline: "Your go-to Mac commands, one click away.",
+    tagline: "Less typing. More doing.",
     desc: "Run the Terminal commands and Shortcuts you use most from one launcher in your Dock, with clear, readable results. Comes with ready-made commands for common Mac fixes." },
   { id: "fuse", name: "Fuse", icon: fuse, status: "In development", platforms: ["mac"], chips: ["Mac"],
     tagline: "Keep runaway apps in check.",
@@ -49,22 +49,22 @@ export const apps: Product[] = [
     tagline: "Video, in your light.",
     desc: "Play, organize and tag your video library on Mac, trim clips, level out audio and convert between formats." },
   { id: "prism", name: "Prism", icon: prism, status: "In development", platforms: ["ios"], chips: ["iPhone"],
-    tagline: "Track anything in your day.",
-    desc: "Ask yourself custom questions at scheduled check-ins, then spot patterns in clear charts. Your records are stored on your device." },
+    tagline: "See the patterns that shape your days.",
+    desc: "Track anything in your day with custom questions and scheduled check-ins, then spot patterns in clear charts. Your records are stored on your device." },
   { id: "cue", name: "Cue", icon: cue, status: "In development", platforms: ["ios"], chips: ["iPhone"],
-    tagline: "Know what to do next and what can wait.",
+    tagline: "Your next move, made clear.",
     desc: "Cue weighs your real commitments and how long things take, so you can decide what fits before you head out." },
   { id: "trace", name: "Trace", icon: trace, status: "In development", platforms: ["ios"], chips: ["iPhone", "iPad"],
-    tagline: "Your work shifts, in your calendar.",
+    tagline: "Your schedule, without the retyping.",
     desc: "Trace turns a posted schedule PDF and Square schedule-update emails into calendar events you review first, with optional wake-up alarms. The iPad app also runs on Mac." },
   { id: "reprise", name: "Reprise", icon: reprise, status: "In development", platforms: ["ios"], chips: ["iPhone"],
     tagline: "Hear it again.",
     desc: "A personal iPhone app that turns voice recordings into searchable conversations, with speaker recognition, editable conversation markers, clear transcripts and adjustable audio enhancement that keeps the feeling of the room." },
   { id: "duke", name: "Duke", icon: duke, status: "Early planning", platforms: ["ios"], chips: ["iPhone"],
-    tagline: "A personal AI companion that remembers what matters.",
-    desc: "Duke helps with everyday tasks, picks up where your conversations left off, and keeps your insights in a memory record you own and can take with you." },
+    tagline: "A little company for everyday life.",
+    desc: "A personal AI companion that remembers what matters. Duke helps with everyday tasks, picks up where your conversations left off, and keeps your insights in a memory record you own and can take with you." },
   { id: "portal", name: "Portal", icon: portal, status: "Early planning", platforms: ["ios", "mac", "android"], chips: ["iPhone", "Mac", "Android", "Windows (later)"],
-    tagline: "AI made simple, on the device you already have.",
+    tagline: "Older device. New possibilities.",
     desc: "Portal gives you an easy way to use AI without technical know-how, the newest hardware or a fast connection." }
 ];
 
