@@ -799,3 +799,13 @@ None for this PR. The surprises in 7 change what customers see, so fixing them n
 
 ### 9. Next PLAN item
 3.1 part 2 (missing-punch workflow). Separately, owner-approved Dec 9: a QA-only admin switch to turn Sentinel on without payment.
+
+### Addendum (same day): part 2, missing-punch workflow
+Added `tests/sentinel-missing-punch.characterization.integration.mts` (10 tests) to the same PR and the same `npm run test:sentinel-characterization-db` (now 26 tests: 26 pass, 0 fail; with no database: 26 skipped). Covers same-day detection from the Square schedule, employee email and text, text replies, automatic approval, Square write-back, the weekly digest and manager summary. Repeat runs: 10/10 under TZ=UTC twice and TZ=America/New_York. Negative control: removed the subscription check in detection → `not ok 4`, pass 9 fail 1; code restored.
+
+**Bugs found (recorded as-is, not fixed; the missing-punch workflow is off in production, `TIME_CARD_MISSING_PUNCH_LIVE`):**
+1. An employee answering a missing-punch request on the web form gets an error and nothing is saved. A shift date read from the database is turned into text like "Wed Dec 02", which the database rejects.
+2. With "worked time is applied automatically" and Square writes on, a text reply "B + times" crashes after the request is already marked approved. Square is never updated, and the request drops out of the manager's review list. A Twilio retry is ignored as a duplicate, so the correction is lost.
+3. The weekly digest page gets its period as "Mon Nov 30" / "Sun Dec 06" instead of dates (same cause).
+4. Minor wording: the plain-text digest email says "1 unresolved time punches", and the manager summary says "1 employee still have".
+Fix for 1–3 is one small change (read the date as text). It changes behavior, so it goes in its own PR after the owner's OK.

@@ -32,7 +32,7 @@
     "test:extension-registry": "node --no-warnings --experimental-strip-types --test tests/extension-registry.test.mts",
     "test:dashboard-registry": "node --no-warnings --experimental-strip-types --test tests/dashboard-registry.test.mts",
     "test:migration-runner": "node --no-warnings --experimental-strip-types --test tests/migration-runner.test.mts",
-    "test:sentinel-characterization-db": "node --no-warnings --import ./tests/support/register-alias.mjs --test --test-concurrency=1 tests/sentinel-workflow.characterization.integration.mts",
+    "test:sentinel-characterization-db": "node --no-warnings --import ./tests/support/register-alias.mjs --test --test-concurrency=1 tests/sentinel-workflow.characterization.integration.mts tests/sentinel-missing-punch.characterization.integration.mts",
     "test:migration-runner-db": "node --no-warnings --experimental-strip-types --test tests/migration-runner.integration.mts",
     "db:migrate": "node scripts/migrate.mjs"
   },
