@@ -39,6 +39,7 @@ land. Final state: zero skipped, zero ALLOWED.
 
 ## Phase 3 — Sentinel
 - [ ] 3.1 (D) Characterization tests for `time-card-email-workflow` with email/SMS/Square all stubbed: record current outputs for the main flows (open punch alert, missing punch, response parse, audit log). **No refactoring in this PR.**
+  _2026-12-09: split in two. Part 1 (branch `claude/sentinel/3.1-characterization-tests`): confirmation requests, web/text responses, review, weekly automation, open-punch alert; real local Postgres, fake network; `npm run test:sentinel-characterization-db`. Part 2 (same branch): missing-punch workflow, 10 tests; found 3 date bugs, recorded as-is._
 - [ ] 3.2 (M) Create `apps/sentinel` + `packages/sentinel-core`; move product files (paths only).
 - [ ] 3.3 (D) Introduce `TimeSource`; the workflow functions take it as an argument. Core imports no Square.
 - [ ] 3.4 (D) `packages/connector-square`: implement `TimeSource`, mapping Square types to generic `TimeEntry`, `Worker`, `Shift`, `Job`.
