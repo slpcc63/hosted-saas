@@ -3,6 +3,7 @@ import "server-only";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import { db } from "@/lib/db";
+import { dateColumnToText } from "@/lib/time-card-date-column";
 import { getAppOrigin, getSmsLinkOrigin } from "@/lib/deployment";
 import { sendTransactionalEmail } from "@/lib/email";
 import {
@@ -513,8 +514,8 @@ export async function getPublicMissingPunchDigest(token: string): Promise<Public
       status: String(row.status),
       timezone: String(row.timezone)
     })),
-    periodEnd: String(digest.period_end).slice(0, 10),
-    periodStart: String(digest.period_start).slice(0, 10),
+    periodEnd: dateColumnToText(digest.period_end),
+    periodStart: dateColumnToText(digest.period_start),
     submittedAt: digest.submitted_at ? new Date(String(digest.submitted_at)) : null
   };
 }
@@ -640,7 +641,7 @@ export async function applyApprovedMissingPunch(input: { customerId: string; req
     await db.query(`update public.time_card_missing_punches set status = 'apply_failed', square_error = 'Square write access is not authorized', updated_at = now() where id = $1`, [row.id]);
     return { status: "review_required_square_write_scope" };
   }
-  const localDate = String(row.reported_shift_date).slice(0, 10);
+  const localDate = dateColumnToText(row.reported_shift_date);
   const startAt = localDateTimeToIso({ date: localDate, time: String(row.reported_time_in), timezone: String(row.timezone) });
   let endAt = localDateTimeToIso({ date: localDate, time: String(row.reported_time_out), timezone: String(row.timezone) });
   if (new Date(endAt).getTime() <= new Date(startAt).getTime()) {

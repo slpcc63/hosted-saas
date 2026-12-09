@@ -607,3 +607,28 @@ test("open-punch alert: a run fails cleanly when Square is not connected", { ski
   assert.equal(result.runs[0]!.errorMessage, "Square is not connected for this customer");
   assert.equal(emails().length, 0);
 });
+
+// ---- dates read back from the database -------------------------------------
+test("manager inbox, export data and reminder email show real dates", { skip }, async () => {
+  await seedCustomer();
+  await seedEmployee();
+  const requestId = await workflow.createAndSendTimeCardConfirmationRequest({
+    customerId: ids.customer, employeeId: ids.employee, periodStart: "2026-11-30", periodEnd: "2026-12-06"
+  });
+  const token = tokenFrom(emails()[0]!.text);
+
+  const [pending] = await workflow.getTimeCardConfirmationRequests(ids.customer);
+  assert.equal(pending!.periodStart, "2026-11-30");
+  assert.equal(pending!.periodEnd, "2026-12-06");
+  assert.equal(pending!.reportedShiftDate, null);
+
+  sent.length = 0;
+  await workflow.resendTimeCardConfirmationRequest({ actorIdentifier: "user-1", customerId: ids.customer, requestId });
+  assert.equal(emails()[0]!.subject, "Corner Cafe: reminder to confirm your time for 2026-11-30 through 2026-12-06");
+
+  const newToken = tokenFrom(emails()[0]!.text);
+  assert.notEqual(newToken, token, "a reminder issues a new link");
+  await workflow.submitTimeCardEmployeeResponse({ token: newToken, responseCode: "b", shiftDate: "2026-12-02", timeIn: "9:00am", timeOut: "5:00pm", responseNote: "" });
+  const [responded] = await workflow.getTimeCardConfirmationRequests(ids.customer);
+  assert.equal(responded!.reportedShiftDate, "2026-12-02");
+});
