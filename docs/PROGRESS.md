@@ -747,3 +747,55 @@ No. No app code changed. Databases change only through the "Run database migrati
 - Real production data against 0002's checks (it will stop safely if something is off).
 - The production GitHub environment had **no required reviewer**: a read-only snapshot ran without approval
   on Dec 3. Owner asked to add himself (Settings → Environments → production → Required reviewers).
+
+---
+
+## 2026-12-09: PLAN 3.1 part 1, Sentinel characterization tests (branch `claude/sentinel/3.1-characterization-tests`)
+
+### 1. What changed, in everyday words
+Added 16 tests that record what Sentinel does today: confirmation requests by email and text, employee replies on the web and by text (including STOP/START/HELP), manager review, the weekly automation and manager reminder, and the missed clock-out alert. Email, texts and Square are replaced by a fake network, so nothing is really sent. The tests run against a throwaway local database built from `db/migrations`. No product code changed.
+
+### 2. Could a customer notice anything?
+No. Only test files and one new `npm run` command.
+
+### 3. Files
+- Moved: none
+- Edited: `package.json` (new script `test:sentinel-characterization-db`; `npm test` unchanged); `PLAN.md` (note on 3.1); `docs/PROGRESS.md` (this report)
+- Created: `tests/sentinel-workflow.characterization.integration.mts`; `tests/support/alias-loader.mjs` + `tests/support/register-alias.mjs` (test-only: lets Node load app files that use `@/` paths, `server-only` and type-only imports; compiles them with the project's existing TypeScript, no new dependency)
+- Deleted: none
+
+### 4. Protected files or tests touched?
+`PLAN.md`: note only (allowed). No existing test changed.
+
+### 5. Command output
+```
+node scripts/check-boundaries.mjs          -> PASS (closeout/connector-square rules skipped: folders don't exist yet)
+npx depcruise ... packages                 -> ✔ no dependency violations found (38 modules, 34 dependencies cruised)
+bash scripts/check-test-weakening.sh origin/integration/v1 -> PASS: no check-weakening patterns added.
+npm run typecheck                          -> exit 0
+npm test                                   -> pass 129 fail 0
+bash scripts/check-isolation.sh sentinel   -> SKIPPED: apps/sentinel does not exist yet.
+TZ=UTC SENTINEL_CHAR_DATABASE_URL=postgres://postgres@127.0.0.1:54329/sentinel_char SENTINEL_CHAR_CONFIRM_DATABASE=sentinel_char npm run test:sentinel-characterization-db
+  -> # tests 16  # pass 16  # fail 0   (3 repeat runs: 16/16 each; also 16/16 with TZ=America/New_York)
+Negative control: changed the alert subject and disabled the weekly automation's subscription check
+  -> not ok 12 (weekly automation: skipped without a Sentinel subscription), not ok 14 (open-punch alert); pass 14 fail 2. Code restored.
+Without a database configured -> # tests 16 # skipped 16
+```
+Test count before → after: `npm test` 129 → 129 (the new tests need a database, like `test:migration-runner-db`).
+
+### 6. NOT VERIFIED
+- CI does not run the new tests: the guardrails workflow has no database, and adding one means editing `.github/` (protected, needs owner OK).
+- Missing-punch workflow (`lib/time-card-missing-punch-workflow.ts`) is not covered yet: part 2 of 3.1.
+- Text message wording is only partly pinned here (starts with the company name, carries the link, mentions STOP). Exact wording is covered by `tests/time-card-response-parser.test.mts`.
+
+### 7. Risks and surprises (recorded as-is by the tests, not fixed)
+- The missed clock-out alert email to managers still contains developer text: "This is the first event-shaped Time Card Manager email path…". Customer-facing.
+- The plain-text version of that alert loses its blank lines (they are filtered out by accident).
+- Replies by text only count for missing-punch requests. A text reply to a weekly request gets "no open request", with no reply to the employee.
+- The weekly manager reminder still runs for a customer whose subscription has lapsed (it finds nothing to send, so no email goes out).
+
+### 8. Stop-and-ask items raised
+None for this PR. The surprises in 7 change what customers see, so fixing them needs the owner's OK.
+
+### 9. Next PLAN item
+3.1 part 2 (missing-punch workflow). Separately, owner-approved Dec 9: a QA-only admin switch to turn Sentinel on without payment.
