@@ -747,3 +747,55 @@ No. No app code changed. Databases change only through the "Run database migrati
 - Real production data against 0002's checks (it will stop safely if something is off).
 - The production GitHub environment had **no required reviewer**: a read-only snapshot ran without approval
   on Dec 3. Owner asked to add himself (Settings → Environments → production → Required reviewers).
+
+---
+
+## 2026-12-09: QA-only test access (branch `claude/sentinel/qa-test-access`)
+
+Not a PLAN.md step: the owner chose this on Dec 9 ("Admin grant, QA only") so Sentinel can be tested without payment. It touches billing (AGENTS.md §5.3); the owner approved the approach, and this PR is for his review.
+
+### 1. What changed, in everyday words
+A new admin page, `/admin/test-access`, lets an admin switch a paid product (today: Sentinel's Operations or Scale plan) on for any signed-in account, with no payment, and remove it again. It works only in QA and on a developer's computer. In production the page answers "not found" and the switch refuses to run. A grant is a normal subscription record marked "complimentary", so Sentinel's existing access check sees it with no other change.
+
+### 2. Could a customer notice anything?
+No. Production refuses it, and the page is for admins only.
+
+### 3. Files
+- Moved: none
+- Edited: `package.json` (`test:test-access` added to `npm test`; new `test:test-access-db`)
+- Created: `packages/billing/complimentary-access.ts` (the switch; names no product), `app/app/admin/test-access/page.tsx` + `actions.ts` (admin page), `tests/test-access.test.mts`, `tests/test-access.integration.mts`, `tests/support/*` (same test-only loader as PR #37; identical files)
+- Deleted: none
+
+### 4. Protected files or tests touched?
+No. `app/app/actions.ts` is untouched, so `tests/assisted-demo-readiness.test.mts` (customer checkout never creates subscriptions without Stripe) still holds: 4/4 pass. The new admin action lives in its own file on purpose.
+
+### 5. Command output
+```
+node scripts/check-boundaries.mjs          -> PASS (first run FAILED: a code comment in the billing package named a product; comment fixed, check untouched)
+npx depcruise --config .dependency-cruiser.cjs packages -> ✔ no dependency violations found (39 modules, 34 dependencies cruised)
+bash scripts/check-test-weakening.sh origin/integration/v1 -> PASS: no check-weakening patterns added.
+npm run typecheck                          -> exit 0
+npm test                                   -> pass 131 fail 0   (was 129; +2 test-access)
+bash scripts/check-isolation.sh sentinel   -> SKIPPED: apps/sentinel does not exist yet.
+npm run test:test-access-db (local Postgres 16, migrations 0001-0003) -> # tests 3 # pass 3 # fail 0
+```
+Local app run (`next dev`, local database, a throwaway admin account):
+- Not signed in → 307 to sign-in. Signed in, not admin → 307 to dashboard. Admin → 200.
+- Sentinel page before grant: "No active subscription". After "Switch on" (Scale): "Current package | Scale". After "Remove": "No active subscription" again.
+- Same app with `VERCEL_ENV=production`, admin signed in → **404**.
+Screenshots: project files `claude/sentinel/previews/qa-test-access-granted.png`, `sentinel-after-test-access.png`.
+
+### 6. NOT VERIFIED
+- Not run on QA itself yet (needs this merged to `integration/v1`).
+- Whether the owner's QA account is in `app_admins` on the QA database. If not, the page sends him to the dashboard.
+- Assumes QA runs with `VERCEL_ENV=preview` (it is the Vercel preview build of `integration/v1`, and the Preview-only Resend key works there). If QA were "production", the page would show 404, which fails safe.
+
+### 7. Risks and surprises
+- A test grant never expires on its own; remove it from the page when done.
+- If someone with a test grant later pays through Stripe, they'd have two active records; the newest wins. QA only.
+
+### 8. Stop-and-ask items raised
+Billing: owner approved the approach on Dec 9; merge is his call.
+
+### 9. Next
+PLAN 3.1 part 2 (missing-punch workflow tests).
