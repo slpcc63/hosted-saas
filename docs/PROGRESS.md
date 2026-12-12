@@ -861,6 +861,55 @@ Added `tests/sentinel-missing-punch.characterization.integration.mts` (10 tests)
 3. The weekly digest page gets its period as "Mon Nov 30" / "Sun Dec 06" instead of dates (same cause).
 4. Minor wording: the plain-text digest email says "1 unresolved time punches", and the manager summary says "1 employee still have".
 Fix for 1–3 is one small change (read the date as text). It changes behavior, so it goes in its own PR after the owner's OK.
+
+---
+
+## 2026-12-09: Fix Sentinel date reading (branch `claude/sentinel/missing-punch-date-fix`)
+
+**Waiting on the owner's OK** (decision card in the Sentinel thread, Dec 9). This changes behavior, and it edits test expectations from PR #37 that recorded the bugs. Built on top of PR #37 (base branch `claude/sentinel/3.1-characterization-tests`). Merge #37 first; this PR then retargets to `integration/v1`.
+
+### 1. What changed, in everyday words
+Postgres hands back calendar dates as JavaScript dates, and the code turned them into text like "Wed Dec 02" instead of "2026-12-02". A new helper `dateColumnToText` returns the real date, and the 11 places that used the broken conversion now use it. Results:
+- Employees can answer a missed-punch request on the web form. Before, they got an error and nothing was saved.
+- With automatic approval and Square updates on, a text reply with times now updates Square. Before, it crashed, never reached Square, and dropped off the manager's list.
+- The weekly review page, the manager's inbox, the CSV export data and the reminder email subject show real dates. Before, they showed "Mon Nov 30" (found while fixing; same cause, so included).
+
+### 2. Could a customer notice anything?
+Yes, for the better: the fixes above. No wording changed.
+
+### 3. Files
+- Created: `lib/time-card-date-column.ts`, `tests/time-card-date-column.test.mts`
+- Edited: `lib/time-card-email-workflow.ts` (8 spots), `lib/time-card-missing-punch-workflow.ts` (3 spots); `package.json` (date test added to `npm test`)
+- Tests edited (from PR #37): the 3 "BUG recorded as-is" expectations now expect the correct result, and the two Square write-back tests are restored to the full success path. One new test: manager inbox, reminder email and reported date show real dates.
+
+### 4. Protected files or tests touched?
+Tests: yes, as listed in 3. All are PR #37's own new tests (not yet merged), changed from "records the bug" to "expects the fix". OWNER APPROVAL: pending (decision card).
+
+### 5. Command output
+```
+node scripts/check-boundaries.mjs          -> PASS
+npx depcruise ... packages                 -> ✔ no dependency violations found (38 modules, 34 dependencies cruised)
+bash scripts/check-test-weakening.sh origin/integration/v1 -> PASS: no check-weakening patterns added.
+npm run typecheck                          -> exit 0
+npm test                                   -> pass 132 fail 0  (129 + 3 date-helper tests)
+bash scripts/check-isolation.sh sentinel   -> SKIPPED: apps/sentinel does not exist yet.
+npm run test:sentinel-characterization-db  -> # tests 28 # pass 28 # fail 0   (TZ=UTC, America/New_York, Pacific/Auckland: 28/28 each)
+Before the fix, the new inbox test failed: expected '2026-11-30', actual 'Mon Nov 30'.
+Date helper tests under TZ=UTC, America/Los_Angeles, Asia/Tokyo: 3/3 each.
+```
+
+### 6. NOT VERIFIED
+- Not run on QA (needs merge). Real Square sandbox write-back not tried; faked here.
+- The manager review page and CSV download were not opened in a browser; their data functions are tested.
+
+### 7. Risks and surprises
+- Text replies were already storing the right date (they pass the value straight back to the database); only places that turned it into text were broken.
+
+### 8. Stop-and-ask items raised
+Behavior change and test edits: owner decision pending.
+
+### 9. Next
+Missed clock-out alert email still contains developer wording (asked the owner separately).
 ## 2026-12-09: PLAN 4.1, Cadence characterization tests (Cadence lane, Claude)
 
 ### 1. What changed, in plain language
