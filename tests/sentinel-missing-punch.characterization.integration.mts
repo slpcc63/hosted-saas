@@ -282,18 +282,15 @@ test("text reply B with manager approval required waits for the manager", { skip
   assert.deepEqual(squareCalls(), []);
 });
 
-test("BUG recorded as-is: a web-form reply to a missing-punch request fails", { skip }, async () => {
+test("a web-form reply to a missing-punch request is saved for the scheduled shift date", { skip }, async () => {
   await seed();
   const token = await detectOne();
-  // The stored shift date comes back from the database as a Date object and is
-  // turned into text like "Wed Dec 02", which the database then rejects. The
-  // employee sees an error and nothing is saved.
-  await assert.rejects(
-    workflow.submitTimeCardEmployeeResponse({ token, responseCode: "a", shiftDate: "", timeIn: "", timeOut: "", responseNote: "" }),
-    /invalid input syntax for type date: "\w{3} \w{3} \d{2}"/
-  );
-  const request = (await db.query(`select status from public.time_card_confirmation_requests`)).rows[0];
-  assert.deepEqual(request, { status: "pending" }, "nothing was saved");
+  await workflow.submitTimeCardEmployeeResponse({ token, responseCode: "a", shiftDate: "", timeIn: "", timeOut: "", responseNote: "" });
+  const request = (await db.query(
+    `select status, response_code, to_char(reported_shift_date, 'YYYY-MM-DD') as shift_date from public.time_card_confirmation_requests`
+  )).rows[0];
+  assert.deepEqual(request, { status: "responded", response_code: "a", shift_date: "2026-12-02" });
+  assert.equal(emails()[0]!.subject, "Corner Cafe: Sam Rivera submitted a time confirmation");
 });
 
 test("automatic handling with Square writes off falls back to manager review", { skip }, async () => {
@@ -308,34 +305,44 @@ test("automatic handling with Square writes off falls back to manager review", {
   assert.deepEqual(squareCalls(), []);
 });
 
-test("BUG recorded as-is: automatic handling with Square writes on loses a worked-time text reply", { skip }, async () => {
+test("automatic handling with Square writes on closes the open timecard in Square", { skip }, async () => {
   await seed({ handling: "automatic", scopes: ["TIMECARDS_READ", "TIMECARDS_WRITE", "EMPLOYEES_READ"] });
   square.timecards = [{ id: "TC_open", team_member_id: "TM_1", location_id: "LOC_1", start_at: "2026-12-02T16:02:00Z", status: "OPEN" }];
   await detectOne();
   process.env.TIME_CARD_SQUARE_WRITES_LIVE = "true";
   square.openTimecard = { id: "TC_open", status: "OPEN", version: 3, start_at: "2026-12-02T16:02:00Z" };
 
-  // Same date problem as the web form: the shift date becomes "Wed Dec 02 ...",
-  // so building the Square time fails. By then the request is already marked
-  // approved, so it leaves the manager's review list, and Square is never updated.
-  await assert.rejects(
-    workflow.processInboundTimeCardSms({ body: "B + 8:02am - 11:10am", from: "+15555550100", messageSid: "SM_in_1", to: "+15555550199" }),
-    /Invalid local date or time/
+  assert.deepEqual(
+    await workflow.processInboundTimeCardSms({ body: "B + 8:02am - 11:10am", from: "+15555550100", messageSid: "SM_in_1", to: "+15555550199" }),
+    { kind: "accepted" }
   );
+  assert.deepEqual(squareCalls(), ["GET /v2/labor/timecards/TC_open", "PUT /v2/labor/timecards/TC_open"]);
+  const put = sent.find((call) => call.method === "PUT")!.body as { timecard: Record<string, unknown> };
+  assert.deepEqual(put.timecard, { id: "TC_open", version: 3, end_at: "2026-12-02T19:10:00.000Z" });
   const state = (await db.query(
-    `select requests.status, requests.approved_at is not null as approved, punches.status as punch, punches.square_error,
-            (select processing_result from public.time_card_sms_messages where twilio_message_sid = 'SM_in_1') as sms
+    `select requests.status, requests.reviewed_by_user_id, punches.status as punch, punches.square_result_timecard_id
      from public.time_card_confirmation_requests requests
      inner join public.time_card_missing_punches punches on punches.id = requests.missing_punch_id`
   )).rows;
-  assert.deepEqual(state, [{ status: "approved", approved: true, punch: "responded", square_error: null, sms: "accepted" }]);
-  assert.deepEqual(squareCalls(), [], "nothing reached Square");
+  assert.deepEqual(state, [{ status: "approved", reviewed_by_user_id: "automatic_workflow", punch: "applied", square_result_timecard_id: "TC_open" }]);
+});
 
-  assert.deepEqual(
-    await workflow.processInboundTimeCardSms({ body: "B + 8:02am - 11:10am", from: "+15555550100", messageSid: "SM_in_1", to: "+15555550199" }),
-    { kind: "duplicate" },
-    "a Twilio retry of the same message is ignored"
-  );
+test("automatic handling with Square writes on creates the missing timecard in Square", { skip }, async () => {
+  await seed({ handling: "automatic", smsConsent: "not_opted_in", scopes: ["TIMECARDS_READ", "TIMECARDS_WRITE", "EMPLOYEES_READ"] });
+  const token = await detectOne();
+  process.env.TIME_CARD_SQUARE_WRITES_LIVE = "true";
+  square.wages = [{ job_id: "JOB_1", title: "Barista", hourly_rate: { amount: 2000, currency: "USD" }, tip_eligible: true }];
+
+  const submitted = await workflow.submitTimeCardEmployeeResponse({ token, responseCode: "b", shiftDate: "2026-12-02", timeIn: "8:00am", timeOut: "11:00am", responseNote: "" });
+  const outcome = await missing.processMissingPunchResponse(submitted);
+  assert.deepEqual(outcome, { status: "applied", timecardId: "TC_created" });
+  assert.deepEqual(squareCalls(), ["GET /v2/labor/team-member-wages", "POST /v2/labor/timecards"]);
+  const created = sent.find((call) => call.path === "/v2/labor/timecards")!.body as { timecard: Record<string, unknown> };
+  assert.deepEqual(created.timecard, {
+    location_id: "LOC_1", team_member_id: "TM_1",
+    start_at: "2026-12-02T16:00:00.000Z", end_at: "2026-12-02T19:00:00.000Z",
+    wage: { job_id: "JOB_1", title: "Barista", hourly_rate: { amount: 2000, currency: "USD" }, tip_eligible: true }
+  });
 });
 
 test("weekly digest: unresolved punches go to the employee, the manager gets a summary, the form submits once", { skip }, async () => {
@@ -364,9 +371,8 @@ test("weekly digest: unresolved punches go to the employee, the manager gets a s
   const digest = await missing.getPublicMissingPunchDigest(token);
   assert.ok(digest);
   assert.equal(digest.employeeName, "Sam Rivera");
-  // BUG recorded as-is: the period comes back as "Mon Nov 30" / "Sun Dec 06" (same date problem).
-  assert.equal(digest.periodStart, "Mon Nov 30");
-  assert.equal(digest.periodEnd, "Sun Dec 06");
+  assert.equal(digest.periodStart, "2026-11-30");
+  assert.equal(digest.periodEnd, "2026-12-06");
   assert.equal(digest.items.length, 1);
   assert.equal(await missing.getPublicMissingPunchDigest("not-a-token"), null);
 
