@@ -1,6 +1,10 @@
+import type { Metadata } from "next";
 import { ResetPasswordForm } from "@/components/auth/reset-password-form";
+import { AppFooter } from "@/components/doxle/app-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getPublicRouting } from "@/lib/request-routing";
+
+export const metadata: Metadata = { title: "Choose a new password" };
 
 type ResetPasswordPageProps = {
   searchParams?: Promise<{
@@ -40,6 +44,7 @@ export default async function ResetPasswordPage({
           </article>
         </section>
       </main>
+      <AppFooter />
     </>
   );
 }

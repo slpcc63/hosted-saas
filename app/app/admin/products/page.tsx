@@ -1,9 +1,13 @@
+import type { Metadata } from "next";
+import { AppFooter } from "@/components/doxle/app-footer";
 import { SiteHeader } from "@/components/site-header";
 import { createProductAction } from "@/app/app/actions";
 import { requireAdminUser } from "@/lib/admin";
 import { getPublicRouting } from "@/lib/request-routing";
 import { ensureSeedCatalog } from "@/lib/seed";
 import { getAdminProducts } from "@/packages/billing/products";
+
+export const metadata: Metadata = { title: "Products (admin)" };
 
 type AdminProductsPageProps = {
   searchParams?: Promise<{
@@ -132,6 +136,7 @@ export default async function AdminProductsPage({ searchParams }: AdminProductsP
           </aside>
         </div>
       </main>
+      <AppFooter />
     </>
   );
 }

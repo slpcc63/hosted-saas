@@ -1,7 +1,11 @@
+import type { Metadata } from "next";
+import { AppFooter } from "@/components/doxle/app-footer";
 import { SiteHeader } from "@/components/site-header";
 import { saveCustomerProfileAction } from "@/app/app/actions";
 import { requireCurrentCustomer } from "@/packages/identity/customers";
 import { getPublicRouting } from "@/lib/request-routing";
+
+export const metadata: Metadata = { title: "Account" };
 
 type AccountPageProps = {
   searchParams?: Promise<{
@@ -76,6 +80,7 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
           </aside>
         </div>
       </main>
+      <AppFooter />
     </>
   );
 }
