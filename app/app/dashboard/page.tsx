@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { AppFooter } from "@/components/doxle/app-footer";
 import { SiteHeader } from "@/components/site-header";
 import { requireSession } from "@/packages/identity/auth/server";
 import { isAdmin } from "@/packages/identity/authorization";
@@ -6,6 +8,8 @@ import { getPublicRouting } from "@/lib/request-routing";
 import { ensureSeedCatalog } from "@/lib/seed";
 import type { DashboardAction } from "@/packages/runtime-kit/dashboard";
 import { dashboardProviders } from "./providers";
+
+export const metadata: Metadata = { title: "Dashboard" };
 
 function ActionLink({ action }: { action: DashboardAction }) {
   return (
@@ -145,6 +149,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           </aside>
         </div>
       </main>
+      <AppFooter />
     </>
   );
 }

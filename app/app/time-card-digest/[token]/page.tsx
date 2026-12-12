@@ -27,7 +27,7 @@ export default async function WeeklyDigestPage({ params, searchParams }: WeeklyD
 
   return (
     <>
-      <SiteHeader appMode />
+      <SiteHeader appMode legacyBrand />
       <main className="shell auth-page">
         <section className="auth-grid">
           <article className="dashboard-card auth-card">
