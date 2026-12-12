@@ -910,3 +910,31 @@ Behavior change and test edits: owner decision pending.
 
 ### 9. Next
 Missed clock-out alert email still contains developer wording (asked the owner separately).
+## 2026-12-09: PLAN 4.1, Cadence characterization tests (Cadence lane, Claude)
+
+### 1. What changed, in plain language
+Added tests that record exactly what Cadence's calendar feed produces today (a byte-for-byte recorded
+calendar file), plus its feed window, access rules, caching, reply-to order and invitation wording. They
+exist so the later Phase 4 moves can prove nothing changed. No product code changed.
+
+### 2. Could a customer notice?
+No. Only new test files and one new line in the `npm test` list.
+
+### 3. Files
+- Created: `tests/cadence-characterization.test.mts`, `tests/fixtures/cadence/characterization-input.ts`,
+  `tests/fixtures/cadence/characterization.ics` (generated from current code, reviewed by eye).
+- Edited: `package.json` (`test:cadence-characterization`, added to `npm test`).
+
+### 4. Protected files or tests touched?
+No. No existing test edited.
+
+### 5. Evidence
+- New file: 13 pass, 0 fail. Negative controls (each reverted): changing the coworker joiner → 2 fail;
+  fold width 73→74 → 1 fail; feed window 62→60 days → 1 fail.
+- `check-boundaries` PASS; depcruise packages: no violations; `check-test-weakening` PASS; typecheck exit 0;
+  `npm test` 142 pass, 0 fail; `check-isolation.sh cadence` SKIPPED (apps/cadence does not exist yet).
+
+### 6. Found, not changed
+- An overlapping coworker missing from Square's team-member list shows as a raw id (e.g. "TM_…") in the
+  employee's calendar title, and a blank job title shows as the job id. Recorded as today's behavior.
+- Fallback reply-to is still support@slpcc63.com (gap G3 in claude/cadence/cadence-audit-2026-12-09.md).
