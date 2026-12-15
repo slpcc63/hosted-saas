@@ -1064,6 +1064,72 @@ Step 4: Account and Subscriptions pages clean-up.
 
 Plan complete after this. Possible follow-ups for the owner to choose: Cadence/Sentinel addresses (/app/cadence, /app/sentinel with redirects), emails in Doxle branding (brand findings P7).
 
+## 2026-12-15: App redesign PR 1 of 5: navigation, account menu, page header, form layout (App UX lane)
+
+### 1. What changed (plain language)
+- The top bar now holds only Dashboard, Cadence and Sentinel. Account, Subscriptions, the admin pages and Sign out moved into a menu under the business name on the right. On phones they sit at the bottom of the one Menu.
+- New shared page header (product icon, title, status, main button) used on Account, Subscriptions, Cadence and both Sentinel pages.
+- Account page: business details as a one-column form with labels above fields, and sign-in/support facts beside it.
+- Subscriptions page: "Your plans" in one panel, then "Plans you can add" as cards side by side. No billing code changed.
+- Sentinel: the duplicate "Open confirmation inbox" box is replaced by an "Open inbox" button in the header. The rest of the Sentinel and Cadence pages is rebuilt in PRs 2 to 4.
+
+Owner approved this plan Dec 15 (decision card, "Approve, build in order"). Plan: project file claude/app-ux/app-redesign-plan.md.
+
+### 2. Could a customer notice? Yes: layout and navigation of the signed-in app. No URLs, emails, texts, billing or data changed. Campaign pages (time-card-response, time-card-digest, /privacy, /terms, SMS consent) untouched.
+
+### 3. Files
+components/site-header.tsx, components/doxle/account-menu.tsx (new), components/doxle/page-header.tsx (new), app/app/account/page.tsx, app/app/subscriptions/page.tsx, app/app/calendar-sink/manager-page.tsx, app/app/time-card-manager/page.tsx, app/app/time-card-manager/responses/page.tsx, app/globals.css. No dependencies added. No tests edited.
+
+### 4. Checks
+```
+node scripts/check-boundaries.mjs          -> PASS
+npx depcruise ... packages                 -> no dependency violations found (39 modules, 34 dependencies cruised)
+bash scripts/check-test-weakening.sh       -> PASS: no check-weakening patterns added.
+npm run typecheck                          -> ✓ (tsc --noEmit, no errors)
+npm test                                   -> pass 138 fail 0
+bash scripts/check-isolation.sh sentinel   -> SKIPPED: apps/sentinel does not exist yet.
+```
+
+### 5. NOT VERIFIED
+- Not seen on QA yet. Screenshots from a local copy (Chrome, desktop and phone, light and dark): project files claude/app-ux/screens/pr1-*.
+- Safari not checked (no Safari in the sandbox).
+- The business name in the menu comes from Account > Business name; if empty it falls back to the person's name, then email.
+
+### 6. Risks and surprises
+- Subscriptions shows the Sentinel sender as notifications@slpcc63.com (old domain). Email sender is Platform's area; not changed here.
+- PR 44 (checkbox/date fixes) also appends to app/globals.css and this file; whichever merges second needs the base merged in.
+
+### 7. Next
+PR 2: Sentinel tabs (Inbox, Team, Schedule & rules, Reports, Settings).
+## 2026-12-09: PLAN 4.1, Cadence characterization tests (Cadence lane, Claude)
+
+### 1. What changed, in plain language
+Added tests that record exactly what Cadence's calendar feed produces today (a byte-for-byte recorded
+calendar file), plus its feed window, access rules, caching, reply-to order and invitation wording. They
+exist so the later Phase 4 moves can prove nothing changed. No product code changed.
+
+### 2. Could a customer notice?
+No. Only new test files and one new line in the `npm test` list.
+
+### 3. Files
+- Created: `tests/cadence-characterization.test.mts`, `tests/fixtures/cadence/characterization-input.ts`,
+  `tests/fixtures/cadence/characterization.ics` (generated from current code, reviewed by eye).
+- Edited: `package.json` (`test:cadence-characterization`, added to `npm test`).
+
+### 4. Protected files or tests touched?
+No. No existing test edited.
+
+### 5. Evidence
+- New file: 13 pass, 0 fail. Negative controls (each reverted): changing the coworker joiner → 2 fail;
+  fold width 73→74 → 1 fail; feed window 62→60 days → 1 fail.
+- `check-boundaries` PASS; depcruise packages: no violations; `check-test-weakening` PASS; typecheck exit 0;
+  `npm test` 142 pass, 0 fail; `check-isolation.sh cadence` SKIPPED (apps/cadence does not exist yet).
+
+### 6. Found, not changed
+- An overlapping coworker missing from Square's team-member list shows as a raw id (e.g. "TM_…") in the
+  employee's calendar title, and a blank job title shows as the job id. Recorded as today's behavior.
+- Fallback reply-to is still support@slpcc63.com (gap G3 in claude/cadence/cadence-audit-2026-12-09.md).
+
 ## Report: App UX fix — checkboxes and date/time fields (owner reported Dec 15)
 
 ### 1. What changed, in everyday words

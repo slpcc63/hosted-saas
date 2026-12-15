@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AppFooter } from "@/components/doxle/app-footer";
+import { PageHeader } from "@/components/doxle/page-header";
 import { SiteHeader } from "@/components/site-header";
 import { getManagedSenderDomain } from "@/lib/email";
 import {
@@ -65,26 +66,20 @@ export default async function TimeCardManagerPage({
   return (
     <>
       <SiteHeader appMode />
-      <main className="shell dashboard">
-        <div className="eyebrow">Sentinel</div>
+      <main className="shell dashboard doxle-page">
+        <PageHeader
+          actions={
+            <a className="pill primary" href={responsesPath}>
+              Open inbox
+            </a>
+          }
+          description="Sentinel spots missed clock-ins and clock-outs in Square, asks the employee for their real times by email, and sends the answers to you for review. Text messages come in a later release."
+          product="sentinel"
+          title="Sentinel"
+        />
         <div className="dashboard-grid">
           <section className="dashboard-card">
-            <h1>Sentinel settings</h1>
-            <p>
-              Sentinel spots missed clock-ins and clock-outs in Square, asks the
-              employee for their real times by email, and sends the answers to you
-              for review. Text messages come in a later release.
-            </p>
-            <div className="dashboard-alert">
-              <strong>Employee email confirmations</strong>
-              <p>
-                Sync the Square employee roster, send secure confirmation emails,
-                and approve or reject submitted time in the manager inbox.
-              </p>
-              <a className="pill primary" href={responsesPath}>
-                Open confirmation inbox
-              </a>
-            </div>
+            <h2>Setup and settings</h2>
             {overview.alertMessage ? (
               <div className="dashboard-alert warning">
                 <strong>Notification limit reached</strong>
