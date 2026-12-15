@@ -9,6 +9,7 @@ import {
 import { requireCurrentCustomer } from "@/packages/identity/customers";
 import { getPublishedSubscriptionPlans } from "@/packages/billing/products";
 import { getPublicRouting } from "@/lib/request-routing";
+import { doxleSupportEmail, doxleSupportHref } from "@/lib/doxle-brand";
 import { ensureSeedCatalog } from "@/lib/seed";
 import { isStripeConfigured } from "@/packages/billing/stripe";
 import { getSubscriptionsForCustomer } from "@/packages/billing/subscriptions";
@@ -40,36 +41,34 @@ export default async function SubscriptionsPage({ searchParams }: SubscriptionsP
     <>
       <SiteHeader appMode />
       <main className="shell dashboard">
-        <div className="eyebrow">My Subscriptions</div>
         <div className="dashboard-grid">
           <section className="dashboard-card">
-            <h1>Active subscriptions</h1>
-            <p>
-              This screen shows the subscription records currently attached to
-              your customer account.
-            </p>
+            <h1>Subscriptions</h1>
+            <p>Your plans for Doxle&apos;s Square extensions.</p>
             {params?.saved === "subscription" ? (
-              <p className="form-success">Subscription started successfully.</p>
+              <p className="form-success">Your plan is active.</p>
             ) : null}
             {params?.error === "plan_required" ? (
               <p className="form-error">Choose a plan before subscribing.</p>
             ) : null}
             {params?.error === "stripe_not_configured" ? (
-              <p className="form-error">Hosted checkout is unavailable. No subscription was created.</p>
+              <p className="form-error">Online checkout isn&apos;t open yet, so no plan was started. Email us and we&apos;ll set it up with you.</p>
             ) : null}
             {params?.error === "stripe_customer_missing" ? (
-              <p className="form-error">Stripe customer setup is still missing for this account.</p>
+              <p className="form-error">We couldn&apos;t start checkout for your account. Email support and we&apos;ll sort it out.</p>
             ) : null}
             {params?.error === "stripe_plan_missing" ? (
-              <p className="form-error">That plan is missing its Stripe lookup key or live Stripe price.</p>
+              <p className="form-error">That plan can&apos;t be bought online yet. Email support and we&apos;ll set it up with you.</p>
             ) : null}
             {params?.error === "stripe_checkout_failed" ? (
-              <p className="form-error">Stripe checkout could not be completed. Please try again.</p>
+              <p className="form-error">Checkout didn&apos;t finish, and you weren&apos;t charged for a new plan. Please try again.</p>
             ) : null}
             {subscriptions.length === 0 ? (
               <div className="metric">
-                <strong>No subscriptions yet</strong>
-                Choose a plan below to start your first subscription.
+                <strong>No plans yet</strong>
+                {stripeEnabled
+                  ? "Choose a plan below to get started."
+                  : "During the pilot we switch plans on for you. Pick the plan you want below and email us."}
               </div>
             ) : (
               <div className="stack-list">
@@ -78,14 +77,14 @@ export default async function SubscriptionsPage({ searchParams }: SubscriptionsP
                     <div className="subcard-header">
                       <div>
                         <h2>{subscription.productTitle}</h2>
-                        <p>{subscription.planName ?? "Plan to be assigned"}</p>
+                        <p>{subscription.planName ?? "Plan being set up"}</p>
                       </div>
-                      <span className="status-chip">{subscription.status}</span>
+                      <span className="status-chip">{sentenceCase(subscription.status)}</span>
                     </div>
                     <div className="stat-row compact">
                       <div className="stat">
                         <strong>Billing</strong>
-                        {subscription.billingStatus}
+                        {sentenceCase(subscription.billingStatus.replaceAll("_", " "))}
                       </div>
                       <div className="stat">
                         <strong>Renewal</strong>
@@ -110,7 +109,7 @@ export default async function SubscriptionsPage({ searchParams }: SubscriptionsP
                     <div className="subscription-actions">
                       {subscription.productSlug === "square-time-card-manager" ? (
                         <a className="pill primary" href={timeCardManagerPath}>
-                          Manage time card notifications
+                          Open Sentinel
                         </a>
                       ) : null}
                     </div>
@@ -128,14 +127,14 @@ export default async function SubscriptionsPage({ searchParams }: SubscriptionsP
               </form>
             ) : subscriptions.length > 0 ? (
               <p className="auth-helper" role="status">
-                Plan changes and cancellations are unavailable until the secure billing portal is configured.
+                To change or cancel a plan, email <a href={doxleSupportHref}>{doxleSupportEmail}</a>.
               </p>
             ) : null}
 
             <div className="stack-list">
               {!stripeEnabled ? (
                 <p className="auth-helper" role="status">
-                  Plans are visible for assisted demonstrations, but checkout is disabled until hosted billing is configured.
+                  Online checkout isn&apos;t open yet. During the pilot we set plans up with you.
                 </p>
               ) : null}
               {availablePlans.map((plan) => {
@@ -148,16 +147,14 @@ export default async function SubscriptionsPage({ searchParams }: SubscriptionsP
                         <h2>{plan.productTitle}</h2>
                         <p>{plan.planName}</p>
                       </div>
-                      <span className="status-chip">
-                        ${plan.price}/{plan.billingInterval}
+                      <span className="status-chip doxle-price">
+                        ${plan.price} {plan.billingInterval === "monthly" ? "a month" : plan.billingInterval}
                       </span>
                     </div>
                     <p>{plan.description ?? "Plan details coming soon."}</p>
-                    {plan.productSlug === "square-time-card-manager" ? (
+                    {plan.productSlug === "square-time-card-manager" && plan.textingEnabled ? (
                       <p className="auth-helper">
-                        {plan.textingEnabled
-                          ? `Includes an approved SMS package with a ${plan.monthlyTextLimit} text monthly limit. Live SMS delivery still depends on provider activation.`
-                          : "This package is currently positioned around the approved phase 1 scope."}
+                        Up to {plan.monthlyTextLimit} text messages a month, once Sentinel texting is switched on.
                       </p>
                     ) : null}
                     {plan.featuresIncluded.length ? (
@@ -167,6 +164,14 @@ export default async function SubscriptionsPage({ searchParams }: SubscriptionsP
                         ))}
                       </ul>
                     ) : null}
+                    {!stripeEnabled && !alreadySubscribed ? (
+                      <a
+                        className="pill primary"
+                        href={`${doxleSupportHref}?subject=${encodeURIComponent(`${plan.productTitle} ${plan.planName} plan`)}`}
+                      >
+                        Ask for this plan
+                      </a>
+                    ) : (
                     <form action={subscribeToPlanAction} className="inline-form">
                       <input name="redirectTo" type="hidden" value={redirectTo} />
                       <input name="planId" type="hidden" value={plan.planId} />
@@ -182,6 +187,7 @@ export default async function SubscriptionsPage({ searchParams }: SubscriptionsP
                             : "Checkout unavailable"}
                       </button>
                     </form>
+                    )}
                   </article>
                 );
               })}
@@ -189,14 +195,12 @@ export default async function SubscriptionsPage({ searchParams }: SubscriptionsP
           </section>
 
           <aside className="dashboard-card">
-            <h2>Billing notes</h2>
-            <ul className="checklist compact-list">
-              <li>Only explicitly approved products should appear here.</li>
-              <li>Backlog offerings stay unpublished until they are reviewed and approved.</li>
-              <li>Billing setup can evolve without changing customer ownership.</li>
-            </ul>
+            <h2>Questions about plans?</h2>
+            <p>
+              Email <a href={doxleSupportHref}>{doxleSupportEmail}</a> and we&apos;ll get back to you.
+            </p>
             <div className="metric">
-              <strong>Customer</strong>
+              <strong>Account</strong>
               {customer.email}
             </div>
           </aside>
@@ -205,4 +209,8 @@ export default async function SubscriptionsPage({ searchParams }: SubscriptionsP
       <AppFooter />
     </>
   );
+}
+
+function sentenceCase(text: string) {
+  return text ? text[0].toUpperCase() + text.slice(1) : text;
 }

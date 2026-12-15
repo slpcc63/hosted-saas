@@ -992,6 +992,21 @@ Tests: yes. Two existing tests pinned the old wording, so their expected text is
 - tests/calendar-sync.test.mts: the employee page's "no account needed" sentence now expects Doxle, and a new check that SLPCC63 is gone from that page.
 OWNER APPROVAL: pending (merging this PR is the approval).
 
+## Report: App UX step 4 — Account and Subscriptions pages (owner approved the 4-step plan, Dec 15)
+
+### 1. What changed, in everyday words
+The Account and Subscriptions pages now speak to customers instead of describing the build ("first editable customer settings screen", "backlog offerings", "Stripe lookup key"). While online checkout is off, each plan shows an "Ask for this plan" button that opens an email to support@doxleapps.com, instead of two greyed-out "Checkout unavailable" buttons. Prices read "$79 a month". The Account page explains how to change the sign-in email and keeps the account ID, labelled "for support".
+
+### 2. Could a customer notice anything?
+Yes, wording and the "Ask for this plan" email button (only shown while online checkout is off). Checkout, the Stripe billing portal, prices and plan rules are unchanged; when Stripe is switched on, the normal Subscribe buttons show exactly as before.
+
+### 3. Files
+- Edited: app/app/subscriptions/page.tsx (text, the email button when checkout is off, sentence-case status labels), app/app/account/page.tsx (text, side panel), app/globals.css (link and price-label styles).
+- Created / Moved / Deleted: none.
+
+### 4. Protected files or tests touched?
+No.
+
 ### 5. Command output
 ```
 node scripts/check-boundaries.mjs          -> PASS
@@ -1009,6 +1024,18 @@ Test count before → after: 134 → 138.
 
 ### 7. Risks and surprises
 - The Cadence card reads Cadence's tables directly from a new small file; the Cadence thread should know (flagged there).
+
+npm test                                   -> pass 134 fail 0
+bash scripts/check-isolation.sh sentinel   -> SKIPPED: apps/sentinel does not exist yet.
+```
+Test count before → after: 134 → 134.
+
+### 6. NOT VERIFIED
+- Not seen on QA yet. Checked on a local copy with no plan and checkout off (screenshot in project files claude/app-ux/screens/after-step4-subscriptions-account.png). The "has a plan" and "checkout on" versions were checked by reading the code only.
+- Plan titles in the screenshot still say "Square Time Card Manager" because step 3 (PR #42) isn't merged on this branch.
+
+### 7. Risks and surprises
+- Subscriptions touches the billing page; no billing code (packages/billing, actions) changed.
 
 ### 8. Stop-and-ask items raised
 None.
@@ -1034,3 +1061,5 @@ Test wording updates (above).
 
 ### 9. Next
 Step 4: Account and Subscriptions pages clean-up.
+
+Plan complete after this. Possible follow-ups for the owner to choose: Cadence/Sentinel addresses (/app/cadence, /app/sentinel with redirects), emails in Doxle branding (brand findings P7).
