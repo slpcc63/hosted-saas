@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 
+import { AppFooter } from "@/components/doxle/app-footer";
 import { SiteHeader } from "@/components/site-header";
 import { requireCurrentCustomer } from "@/packages/identity/customers";
 import { getPublicRouting } from "@/lib/request-routing";
@@ -102,14 +103,14 @@ export async function CalendarSinkManagerPage({ searchParams }: CalendarSinkMana
       <main className="shell dashboard calendar-sink-page">
         <header className="calendar-sink-hero calendar-manager-hero">
           <div>
-            <div className="eyebrow">Square Calendar Sync</div>
+            <div className="eyebrow">Cadence</div>
             <h1>Manage employee calendars</h1>
             <p>
               Create one private, read-only calendar feed for each employee. Square remains the
               source of truth; employees only subscribe to the schedule you publish there.
             </p>
           </div>
-          <div className="calendar-status-row" aria-label="Calendar Sync status">
+          <div className="calendar-status-row" aria-label="Cadence status">
             <span className={`calendar-status ${squareReady ? "ready" : "attention"}`}>
               <span aria-hidden="true" className="calendar-status-dot" />
               {squareReady ? "Square connected" : "Square needs attention"}
@@ -189,7 +190,7 @@ export async function CalendarSinkManagerPage({ searchParams }: CalendarSinkMana
               <p>
                 {overview.connectionError === "authentication"
                   ? "The saved Square connection is no longer valid. Reconnect Square to manage employee calendars."
-                  : "Calendar Sync needs permission to read published shifts and active team members."}
+                  : "Cadence needs permission to read published shifts and active team members."}
               </p>
               <a className="pill primary" href="/api/integrations/square/connect?plugin=square-calendar-sink">
                 {overview.connected ? "Reconnect Square" : "Connect Square"}
@@ -312,8 +313,8 @@ export async function CalendarSinkManagerPage({ searchParams }: CalendarSinkMana
           <details className="dashboard-card calendar-delete-controls">
             <summary>Disconnect Square</summary>
             <p>
-              This revokes only Calendar Sync&apos;s Square authorization and pauses every employee calendar.
-              Time Card Manager and other products keep their own Square connections.
+              This removes only Cadence&apos;s access to Square and pauses every employee calendar.
+              Sentinel keeps its own Square connection.
             </p>
             <form action={disconnectSquareCalendarSinkAction}>
               <button className="pill pill-button calendar-danger-button" type="submit">
@@ -426,6 +427,7 @@ export async function CalendarSinkManagerPage({ searchParams }: CalendarSinkMana
           )}
         </section>
       </main>
+      <AppFooter />
     </>
   );
 }

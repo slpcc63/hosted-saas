@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { AppFooter } from "@/components/doxle/app-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getManagedSenderDomain } from "@/lib/email";
 import {
@@ -17,6 +19,8 @@ import {
   getTimeCardManagerSquareStatus,
   requiredSquareLaborScopes
 } from "@/lib/square-time-card-manager";
+
+export const metadata: Metadata = { title: "Sentinel" };
 
 const weekdayOptions = [
   { label: "Sunday", value: 0 },
@@ -62,14 +66,14 @@ export default async function TimeCardManagerPage({
     <>
       <SiteHeader appMode />
       <main className="shell dashboard">
-        <div className="eyebrow">Square Time Card Manager</div>
+        <div className="eyebrow">Sentinel</div>
         <div className="dashboard-grid">
           <section className="dashboard-card">
-            <h1>Notification controls</h1>
+            <h1>Sentinel settings</h1>
             <p>
-              M4 provides live email notifications, secure employee confirmations,
-              manager review, reporting, and protected weekly scheduling. Text
-              messages are planned for a later release and remain off.
+              Sentinel spots missed clock-ins and clock-outs in Square, asks the
+              employee for their real times by email, and sends the answers to you
+              for review. Text messages come in a later release.
             </p>
             <div className="dashboard-alert">
               <strong>Employee email confirmations</strong>
@@ -91,7 +95,7 @@ export default async function TimeCardManagerPage({
               </div>
             ) : null}
             {params?.saved === "settings" ? (
-              <p className="form-success">Time card manager settings saved.</p>
+              <p className="form-success">Sentinel settings saved.</p>
             ) : null}
             {params?.saved === "settings_manual_only" ? (
               <p className="form-success">
@@ -100,7 +104,7 @@ export default async function TimeCardManagerPage({
             ) : null}
             {params?.saved === "settings_sms_pending" ? (
               <p className="form-success">
-                Email settings saved. This release continues to use email only.
+                Email settings saved. Sentinel sends email only for now.
               </p>
             ) : null}
             {params?.saved === "schedule" ? (
@@ -141,13 +145,12 @@ export default async function TimeCardManagerPage({
             ) : null}
             {params?.error === "sender_subscription_missing" ? (
               <p className="form-error">
-                An active Time Card Manager subscription is required before you can save a
-                sender address.
+                You need an active Sentinel plan before you can save a sender address.
               </p>
             ) : null}
             {params?.error === "test_email_subscription_missing" ? (
               <p className="form-error">
-                Subscribe to the Time Card Manager before sending a test email.
+                Choose a Sentinel plan before sending a test email.
               </p>
             ) : null}
             {params?.error === "test_email_delivery_disabled" ? (
@@ -158,8 +161,8 @@ export default async function TimeCardManagerPage({
             ) : null}
             {params?.error === "test_email_failed" ? (
               <p className="form-error">
-                The test email could not be sent. Double-check the Resend setup and
-                sender configuration, then try again.
+                The test email couldn&apos;t be sent. Check the sender address and try
+                again. If it keeps failing, contact support.
               </p>
             ) : null}
             {params?.error === "missed_clock_out_invalid" ? (
@@ -170,7 +173,7 @@ export default async function TimeCardManagerPage({
             ) : null}
             {params?.error === "missed_clock_out_subscription_missing" ? (
               <p className="form-error">
-                Subscribe to the Time Card Manager before sending a missed clock-out alert.
+                Choose a Sentinel plan before sending a missed clock-out alert.
               </p>
             ) : null}
             {params?.error === "missed_clock_out_delivery_disabled" ? (
@@ -192,17 +195,17 @@ export default async function TimeCardManagerPage({
             ) : null}
             {params?.error === "square_authorization_failed" ? (
               <p className="form-error">
-                Square authorization was canceled or failed before the callback completed.
+                Square wasn&apos;t connected: the Square sign-in was cancelled or didn&apos;t finish. Try again.
               </p>
             ) : null}
             {params?.error === "square_state_invalid" ? (
               <p className="form-error">
-                Square returned with an invalid state token. Please try the connect flow again.
+                Square wasn&apos;t connected because the sign-in link expired. Try again.
               </p>
             ) : null}
             {params?.error === "square_token_exchange_failed" ? (
               <p className="form-error">
-                Square returned a callback, but the token exchange failed.
+                Square wasn&apos;t connected: Square answered, but we couldn&apos;t finish the connection. Try again.
               </p>
             ) : null}
             {params?.error === "square_scan_not_connected" ? (
@@ -255,7 +258,7 @@ export default async function TimeCardManagerPage({
                   </label>
                   {!overview.textingLive ? (
                     <p className="auth-helper">
-                      This release sends email only. Text delivery will be added later.
+                      Sentinel sends email only for now. Text messages come in a later release.
                     </p>
                   ) : !overview.entitlement.textingEnabled ? (
                     <p className="auth-helper">
@@ -380,7 +383,7 @@ export default async function TimeCardManagerPage({
                         </p>
                         <div className="subscription-actions">
                           <a className="pill primary" href={squareConnectHref}>
-                            Connect Square for Time Card Manager
+                            Connect Square for Sentinel
                           </a>
                         </div>
                       </>
@@ -402,11 +405,11 @@ export default async function TimeCardManagerPage({
                       <div>
                         <h2>Missed clock-out alert</h2>
                         <p>
-                          Send the first real event-shaped Time Card Manager email using
-                          sample shift details.
+                          See exactly what a manager receives when someone forgets to clock
+                          out, using sample shift details.
                         </p>
                       </div>
-                      <span className="status-chip">email event</span>
+                      <span className="status-chip">Sample</span>
                     </div>
                     <form action={sendTimeCardManagerMissedClockOutEmailAction} className="auth-form">
                       <input name="redirectTo" type="hidden" value={redirectTo} />
@@ -435,9 +438,7 @@ export default async function TimeCardManagerPage({
                       </button>
                     </form>
                     <p className="auth-helper">
-                      This still sends to your account email for now, but the content now
-                      matches a real Time Card Manager notification event instead of a
-                      generic delivery test.
+                      The sample goes to your own account email, not to an employee.
                     </p>
                   </article>
 
@@ -485,7 +486,7 @@ export default async function TimeCardManagerPage({
                       <div>
                         <h2>Automation schedule</h2>
                         <p>
-                          Choose exactly when the time card manager should run.
+                          Choose exactly when Sentinel should check for missed punches.
                           Each saved entry becomes one weekly automation window.
                         </p>
                       </div>
@@ -553,12 +554,12 @@ export default async function TimeCardManagerPage({
           </section>
 
           <aside className="dashboard-card">
-            <h2>M4 status</h2>
+            <h2>What Sentinel does today</h2>
             <ul className="checklist compact-list">
-              <li>Secure employee email confirmations and manager approval are live.</li>
-              <li>Reporting, CSV export, reminders, and overdue tracking are ready.</li>
-              <li>Weekly email scheduling is ready and remains off until you enable it.</li>
-              <li>Text messages are planned for a later release.</li>
+              <li>Employees confirm their real times by email; you approve or reject them.</li>
+              <li>Reports, CSV export, reminders and overdue tracking.</li>
+              <li>Weekly scheduled checks, off until you switch them on.</li>
+              <li>Text messages come in a later release.</li>
             </ul>
             <div className="metric">
               <strong>Next run</strong>
@@ -567,6 +568,7 @@ export default async function TimeCardManagerPage({
           </aside>
         </div>
       </main>
+      <AppFooter />
     </>
   );
 }
