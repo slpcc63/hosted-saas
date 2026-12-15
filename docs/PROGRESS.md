@@ -954,6 +954,22 @@ Auth-form wording (above).
 ### 9. Next
 Step 2: dashboard cards for Cadence and Sentinel.
 
+## Report: App UX step 2 — dashboard cards (owner approved the 4-step plan, Dec 15)
+
+### 1. What changed, in everyday words
+The dashboard now opens with "Welcome, <first name>" and shows one card per Square extension, each with its Doxle icon, a status, a few figures and the next step. Cadence gets a dashboard card for the first time (before, only Sentinel was on the dashboard). The internal notes ("Current focus", Customer ID, "source of truth") are gone from the dashboard.
+
+### 2. Could a customer notice anything?
+Yes: the dashboard layout and the new Cadence card; the Square connect success/failure messages are reworded. No addresses, emails, texts, billing or product behaviour changed. The Sentinel card's own wording is unchanged here (step 3).
+
+### 3. Files
+- Created: lib/cadence-dashboard-summary.ts (builds the Cadence card from plain facts), lib/cadence-dashboard.ts (reads those facts: two read-only database queries, no tokens, no Square calls), tests/cadence-dashboard-card.test.mts (4 tests).
+- Edited: app/app/dashboard/page.tsx (layout), app/app/dashboard/providers.ts (adds the Cadence provider; comment no longer names other products), app/globals.css (dashboard styles), package.json (adds the new test to `npm test`).
+- Moved / Deleted: none.
+
+### 4. Protected files or tests touched?
+No existing test edited. One new test file added.
+
 ## Report: App UX step 3 — Cadence and Sentinel names and wording (owner approved the 4-step plan, Dec 15)
 
 ### 1. What changed, in everyday words
@@ -982,6 +998,24 @@ node scripts/check-boundaries.mjs          -> PASS
 npx depcruise ... packages                 -> ✔ no dependency violations found (39 modules, 34 dependencies cruised)
 bash scripts/check-test-weakening.sh origin/integration/v1 -> PASS: no check-weakening patterns added.
 npm run typecheck                          -> ✓ Route types generated successfully, tsc exit 0
+npm test                                   -> pass 138 fail 0
+bash scripts/check-isolation.sh sentinel   -> SKIPPED: apps/sentinel does not exist yet.
+```
+Test count before → after: 134 → 138.
+
+### 6. NOT VERIFIED
+- Not seen on QA yet (needs merge). Checked on a local copy: not connected, and connected with 2 live + 1 paused calendars (screenshots in project files claude/app-ux/screens/after-step2-*).
+- Cadence's "connected" figure only checks that a Square connection is saved; it doesn't check the connection still works (the Cadence page does that).
+
+### 7. Risks and surprises
+- The Cadence card reads Cadence's tables directly from a new small file; the Cadence thread should know (flagged there).
+
+### 8. Stop-and-ask items raised
+None.
+
+### 9. Next
+Step 3: Cadence and Sentinel names and wording on their own pages (includes updating the Sentinel card's pinned test wording).
+
 npm test                                   -> pass 134 fail 0
 bash scripts/check-isolation.sh sentinel   -> SKIPPED: apps/sentinel does not exist yet.
 ```
