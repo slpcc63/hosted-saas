@@ -1164,3 +1164,29 @@ Local click-through (Playwright, sample data): saving an employee email lands on
 
 ### 6. Next
 PR 3: Sentinel setup checklist for new customers.
+
+## 2026-12-15: App redesign PR 3 of 5: Sentinel setup checklist (App UX lane)
+
+### 1. What changed (plain language)
+Until Sentinel is set up, the Inbox tab opens with "Get Sentinel running": 1 Choose a plan, 2 Connect Square, 3 Add your team's emails, 4 Choose when Sentinel checks, 5 Send yourself a test (optional). Done steps get a green tick, the next step is highlighted with the main button, and the header shows "Setup 2 of 4". Once steps 1 to 4 are done the checklist disappears. Each button goes to the place that does the step (plans, Square connect, Team tab, Schedule & rules tab, Settings tab). Phone: the three inbox counts sit in one row.
+
+### 2. Could a customer notice? Yes, on the Sentinel page only. Nothing new is stored; progress is worked out from what the account already has. The test-email step can't be ticked because the app doesn't record test emails, so it's marked optional.
+
+### 3. Files
+New: app/app/time-card-manager/sentinel-setup.ts, tests/sentinel-setup.test.mts (4 cases; package.json gets test:sentinel-setup). Changed: sentinel-view.tsx, app/globals.css. No existing tests edited. Stacked on PR 46.
+
+### 4. Checks
+```
+node scripts/check-boundaries.mjs          -> PASS
+npx depcruise ... packages                 -> no dependency violations found (39 modules, 34 dependencies cruised)
+bash scripts/check-test-weakening.sh       -> PASS: no check-weakening patterns added.
+npm run typecheck                          -> ✓ (no errors)
+npm test                                   -> pass 146 fail 0   (142 + 4 new)
+bash scripts/check-isolation.sh sentinel   -> SKIPPED: apps/sentinel does not exist yet.
+```
+
+### 5. NOT VERIFIED
+Not on QA. Local copy only (plan active, Square not connected, 4 of 5 people with email). The "all done" state was checked by the unit test, not on screen.
+
+### 6. Next
+PR 4: Cadence team table.

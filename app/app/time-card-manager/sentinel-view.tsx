@@ -36,6 +36,7 @@ import { isTimeCardSmsLive } from "@/lib/twilio";
 import { getActiveSubscriptionForProduct } from "@/packages/billing/subscriptions";
 
 import { SentinelMessages } from "./sentinel-messages";
+import { buildSentinelSetup } from "./sentinel-setup";
 import { type SentinelTab, sentinelTabs } from "./sentinel-tabs";
 
 export type SentinelQuery = {
@@ -130,7 +131,28 @@ export async function SentinelView({
   const emailReadyCount = activeEmployees.filter((employee) => employee.email).length;
   const squareReady = squareStatus.connected && squareStatus.missingScopes.length === 0;
 
-  const status = !subscription
+  const setup = buildSentinelSetup({
+    hasPlan: Boolean(subscription),
+    planName: overview.entitlement?.packageName ?? null,
+    squareConnected: squareStatus.connected,
+    squareMissingScopes: squareStatus.missingScopes.length,
+    activeEmployees: activeEmployees.length,
+    employeesWithEmail: emailReadyCount,
+    checkTimes: overview.scheduleEntries.length,
+    missingPunchRulesOn: confirmationSettings.automationEnabled
+  });
+  const setupTargets = {
+    subscriptions: subscriptionsPath,
+    square: squareConnectHref,
+    team: `${sentinelPath}?tab=team`,
+    rules: `${sentinelPath}?tab=rules`,
+    settings: `${sentinelPath}?tab=settings`
+  };
+  const showSetup = tab === "inbox" && !setup.complete;
+
+  const status = !setup.complete
+    ? { label: `Setup ${setup.doneCount} of ${setup.total}`, tone: "attention" as const }
+    : !subscription
     ? { label: "No plan yet", tone: "attention" as const }
     : !squareReady
       ? { label: "Square needs attention", tone: "attention" as const }
@@ -162,7 +184,7 @@ export async function SentinelView({
 
       <SentinelMessages count={query.count} error={query.error} saved={query.saved} />
 
-      {!subscription ? (
+      {!subscription && !showSetup ? (
         <div className="doxle-banner attention">
           <div>
             <strong>Choose a plan to start sending.</strong> Until then you can set up your team and look
@@ -173,7 +195,7 @@ export async function SentinelView({
           </a>
         </div>
       ) : null}
-      {subscription && !squareReady && tab !== "settings" ? (
+      {subscription && !squareReady && tab !== "settings" && !showSetup ? (
         <div className="doxle-banner attention">
           <div>
             <strong>{squareStatus.connected ? "Square needs more access." : "Connect Square."}</strong> Sentinel
@@ -193,6 +215,40 @@ export async function SentinelView({
             Manage plan
           </a>
         </div>
+      ) : null}
+
+      {showSetup ? (
+        <section aria-labelledby="setup-heading" className="doxle-panel doxle-setup">
+          <h2 id="setup-heading">Get Sentinel running</h2>
+          <p className="doxle-panel-help">Do these in order. Each one takes a minute or two.</p>
+          <ol className="doxle-setup-steps">
+            {setup.steps.map((step, index) => (
+              <li
+                className={`doxle-setup-step${step.done ? " done" : ""}${step.id === setup.next ? " current" : ""}`}
+                key={step.id}
+              >
+                <span aria-hidden="true" className="doxle-setup-mark">
+                  {step.done ? "✓" : index + 1}
+                </span>
+                <div className="doxle-setup-text">
+                  <strong>
+                    {step.title}
+                    {step.done ? <span className="visually-hidden"> (done)</span> : null}
+                  </strong>
+                  <span>{step.detail}</span>
+                </div>
+                {step.done && step.id !== "plan" ? null : (
+                  <a
+                    className={step.id === setup.next ? "pill primary" : step.done ? "doxle-text-link" : "pill"}
+                    href={setupTargets[step.action.target]}
+                  >
+                    {step.action.label}
+                  </a>
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
       ) : null}
 
       {tab === "inbox" ? (
