@@ -2393,3 +2393,43 @@ body:has(.doxle-header) label.doxle-switch-row input[type="checkbox"]:disabled {
   .doxle-stat { padding: 0.75rem; font-size: 0.82rem; }
   .doxle-stat strong { font-size: 1.4rem; }
 }
+
+/* App redesign PR 4: Cadence team table */
+.cadence-page .doxle-stat-grid { margin-bottom: 1.25rem; }
+.doxle-connect-panel { margin-bottom: 1.25rem; }
+.doxle-feed-rows { display: grid; border-top: 1px solid var(--border); margin-top: 0.75rem; }
+.doxle-feed-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0.5rem 1rem; padding: 0.8rem 0.25rem; border-bottom: 1px solid var(--border); }
+.doxle-feed-who { display: grid; gap: 0.1rem; min-width: 0; }
+.doxle-feed-who strong { font-weight: 650; }
+.doxle-feed-who span { color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+.doxle-feed-row > .doxle-chip { justify-self: start; min-width: 7.5rem; justify-content: center; }
+.doxle-feed-actions { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; }
+.doxle-feed-actions .pill { min-height: 40px; padding: 0.4rem 1rem; white-space: nowrap; }
+.doxle-more { position: relative; }
+.doxle-more > summary { display: inline-flex; align-items: center; min-height: 40px; padding: 0 0.6rem; border-radius: 10px; color: var(--link); font-weight: 600; cursor: pointer; list-style: none; }
+.doxle-more > summary::-webkit-details-marker { display: none; }
+.doxle-more > summary::after { content: " ▾"; white-space: pre; }
+.doxle-more > summary:hover { background: var(--bg-subtle); }
+.doxle-more-panel { position: absolute; right: 0; top: calc(100% + 0.35rem); z-index: 20; display: grid; gap: 0.75rem; width: min(24rem, 86vw); padding: 1rem; border: 1px solid var(--border); border-radius: 14px; background: var(--card); box-shadow: 0 8px 30px rgba(24, 33, 58, 0.16); }
+.doxle-more-panel input[readonly] { width: 100%; min-height: 2.5rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border); border-radius: 8px; background: var(--card-muted); color: var(--text); font-size: 0.85rem; }
+.doxle-more-links { display: grid; gap: 0.35rem; }
+.doxle-more-links a { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
+.doxle-menu-button { width: 100%; min-height: 40px; padding: 0.4rem 0.6rem; border: 0; border-radius: 8px; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.doxle-menu-button:hover { background: var(--bg-subtle); }
+.doxle-more-danger > summary { color: var(--danger); font-weight: 600; cursor: pointer; min-height: 40px; display: flex; align-items: center; }
+.doxle-more-danger[open] { display: grid; gap: 0.5rem; }
+.doxle-choice label { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.75rem; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
+.doxle-choice label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.doxle-choice label span { display: grid; gap: 0.15rem; }
+.doxle-choice small { color: var(--muted); }
+.doxle-recipients summary { color: var(--link); font-weight: 600; cursor: pointer; min-height: 40px; display: flex; align-items: center; }
+.doxle-recipients ul { margin: 0.5rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.25rem; }
+.doxle-recipients li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.35rem 0; border-bottom: 1px solid var(--border); }
+.doxle-missing { color: var(--warning); }
+#add-calendars { scroll-margin-top: 6rem; }
+@media (max-width: 720px) {
+  .doxle-feed-row { grid-template-columns: 1fr auto; }
+  .doxle-feed-row > .doxle-chip { grid-row: 1; grid-column: 2; min-width: 0; }
+  .doxle-feed-actions { grid-column: 1 / -1; justify-content: flex-start; }
+  .doxle-more-panel { left: auto; right: 0; }
+}
