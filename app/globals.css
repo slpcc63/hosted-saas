@@ -2220,3 +2220,154 @@ body:has(.doxle-header) select {
   color: var(--text);
   background-color: var(--card);
 }
+
+/* ------------------------------------------------------------------
+   App redesign PR 2: Sentinel tabs, tables, rows, switches.
+   ------------------------------------------------------------------ */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.doxle-page .doxle-panel + .doxle-panel,
+.doxle-page .doxle-stat-grid + .doxle-panel { margin-top: 1.25rem; }
+.doxle-stack { display: grid; gap: 1.25rem; align-content: start; }
+.doxle-stack > .doxle-panel + .doxle-panel { margin-top: 0; }
+.doxle-messages { margin-bottom: 1rem; }
+.doxle-messages p { margin: 0; }
+
+/* Tabs */
+.doxle-tabs { display: flex; gap: 0.25rem; margin-top: 1.25rem; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
+.doxle-tabs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 46px;
+  padding: 0 0.9rem;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  color: var(--muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.doxle-tabs a:hover { color: var(--text); }
+.doxle-tabs a[aria-current="page"] { color: var(--text); font-weight: 650; border-bottom-color: var(--accent); }
+.doxle-tab-count { display: inline-grid; place-items: center; min-width: 1.35rem; height: 1.35rem; padding: 0 0.35rem; border-radius: 999px; background: var(--accent); color: var(--on-accent, #fff); font-size: 0.75rem; font-weight: 700; }
+
+/* Banner */
+.doxle-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; margin-bottom: 1.25rem; padding: 0.9rem 1.1rem; border-radius: 12px; background: var(--bg-subtle); line-height: 1.5; }
+.doxle-banner.attention { background: color-mix(in srgb, var(--warning) 13%, var(--card)); }
+
+/* Stats */
+.doxle-stat-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); }
+.doxle-stat { padding: 1.1rem 1.25rem; border: 1px solid var(--border); border-radius: 14px; background: var(--card); color: var(--muted); }
+.doxle-stat strong { display: block; font-size: 1.8rem; line-height: 1.1; color: var(--text); }
+
+/* Panel header with a button on the right */
+.doxle-panel-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.75rem 1rem; margin-bottom: 0.5rem; }
+.doxle-panel-head .doxle-panel-help { margin-bottom: 0; }
+.doxle-empty { margin: 0.75rem 0 0; padding: 1rem; border: 1px dashed var(--border); border-radius: 12px; color: var(--muted); text-align: center; }
+.doxle-note { margin: 0; padding: 0.75rem 1rem; border-left: 3px solid var(--warning); border-radius: 6px; background: var(--bg-subtle); color: var(--text); }
+
+/* Expandable rows */
+.doxle-rows { display: grid; border-top: 1px solid var(--border); }
+.doxle-row-card { border-bottom: 1px solid var(--border); }
+.doxle-row-card > summary {
+  display: grid;
+  grid-template-columns: minmax(9rem, 1fr) minmax(8rem, 1fr) minmax(10rem, 1.6fr) auto;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.8rem 0.25rem;
+  cursor: pointer;
+  list-style: none;
+}
+.doxle-row-card > summary::-webkit-details-marker { display: none; }
+.doxle-row-card > summary:hover { background: var(--card-muted); }
+.doxle-row-name { font-weight: 650; }
+.doxle-row-detail { color: var(--muted); overflow-wrap: anywhere; }
+.doxle-row-action { justify-self: end; min-height: 40px !important; padding: 0.4rem 1rem !important; pointer-events: none; }
+.doxle-row-card[open] .doxle-row-action { visibility: hidden; }
+.doxle-row-form, .doxle-row-body { padding: 0.25rem 0.25rem 1.25rem; }
+.doxle-row-body { display: grid; gap: 1rem; }
+.doxle-quote { margin: 0; padding: 0.6rem 0.9rem; border-radius: 8px; background: var(--bg-subtle); }
+
+/* Tables */
+.doxle-table-wrap { margin-top: 0.75rem; overflow-x: auto; }
+.doxle-table-caption { margin: 0 0 0.5rem; color: var(--muted); font-size: 0.9rem; }
+.doxle-table { width: 100%; border-collapse: collapse; }
+.doxle-table th, .doxle-table td { padding: 0.75rem 0.6rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+.doxle-table thead th { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.doxle-table tbody th { font-weight: 650; }
+.doxle-table-action { text-align: right !important; white-space: nowrap; }
+.doxle-table-action form { display: inline-flex; }
+.doxle-table .pill { min-height: 40px; padding: 0.4rem 1rem; }
+
+/* Chips */
+.doxle-chip { display: inline-flex; align-items: center; padding: 0.2rem 0.65rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; white-space: nowrap; background: var(--bg-subtle); color: var(--muted); }
+.doxle-chip.good { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+.doxle-chip.attention { background: color-mix(in srgb, var(--warning) 16%, transparent); color: var(--warning); }
+
+/* Form pieces */
+.doxle-form-wide { max-width: none; }
+.doxle-field-row { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); }
+.doxle-fieldset { display: grid; gap: 0.9rem; margin: 0; padding: 1rem 1.1rem 1.1rem; border: 1px solid var(--border); border-radius: 12px; }
+.doxle-fieldset legend { padding: 0 0.4rem; font-weight: 650; }
+.doxle-subform { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
+.doxle-subform h3, .doxle-fold h3 { margin: 0; font-size: 1.05rem; }
+.doxle-indent { padding-left: 3.6rem; max-width: 20rem; }
+.doxle-inline-action { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.doxle-inline-action p { margin: 0; color: var(--muted); }
+
+/* Checkbox shown as an on/off switch */
+body:has(.doxle-header) label.doxle-switch-row { display: flex; align-items: flex-start; gap: 0.9rem; cursor: pointer; }
+body:has(.doxle-header) label.doxle-switch-row input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 2.75rem;
+  height: 1.6rem;
+  margin: 0.1rem 0 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--border-strong);
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+body:has(.doxle-header) label.doxle-switch-row input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 0.2rem;
+  left: 0.2rem;
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 150ms ease;
+}
+body:has(.doxle-header) label.doxle-switch-row input[type="checkbox"]:checked { background: var(--accent); }
+body:has(.doxle-header) label.doxle-switch-row input[type="checkbox"]:checked::after { transform: translateX(1.15rem); }
+body:has(.doxle-header) label.doxle-switch-row input[type="checkbox"]:disabled { opacity: 0.45; cursor: not-allowed; }
+.doxle-switch-row span { display: grid; gap: 0.15rem; }
+.doxle-switch-row small { color: var(--muted); font-size: 0.88rem; }
+
+/* Folded panels */
+.doxle-fold > summary { display: grid; gap: 0.25rem; cursor: pointer; list-style: none; }
+.doxle-fold > summary::-webkit-details-marker { display: none; }
+.doxle-fold > summary h2::after { content: " ▸"; color: var(--muted); font-size: 0.9em; }
+.doxle-fold[open] > summary h2::after { content: " ▾"; }
+.doxle-fold[open] > summary { margin-bottom: 0.5rem; }
+.doxle-fold h3 { margin-top: 1.25rem; }
+
+@media (max-width: 720px) {
+  .doxle-row-card > summary { grid-template-columns: 1fr auto; }
+  .doxle-row-card > summary .doxle-row-detail { grid-column: 1 / -1; grid-row: 2; }
+  .doxle-row-card > summary .doxle-row-detail + .doxle-row-detail { grid-row: 3; }
+  .doxle-row-card > summary .doxle-chip { grid-column: 1; }
+  .doxle-row-action { grid-column: 2; grid-row: 1; }
+  .doxle-indent { padding-left: 0; }
+  .doxle-table thead { display: none; }
+  .doxle-table, .doxle-table tbody, .doxle-table tr, .doxle-table th, .doxle-table td { display: block; }
+  .doxle-table tr { padding: 0.6rem 0; border-bottom: 1px solid var(--border); }
+  .doxle-table th, .doxle-table td { padding: 0.15rem 0; border: 0; }
+  .doxle-table-action { text-align: left !important; padding-top: 0.5rem !important; }
+}
+.doxle-row-form { max-width: 46rem; }
+.doxle-row-body .doxle-form { max-width: 40rem; }
+.doxle-row-card > summary .doxle-chip { justify-self: start; }

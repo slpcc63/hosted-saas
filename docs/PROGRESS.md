@@ -1162,3 +1162,33 @@ The real problem Shannon raised is page layout and flow; that redesign is planne
 
 ### 8. Stop-and-ask items raised
 None.
+
+## 2026-12-15: App redesign PR 2 of 5: Sentinel in tabs (App UX lane)
+
+### 1. What changed (plain language)
+Sentinel's two crowded pages are now one page with tabs: **Inbox** (answers waiting for you, with Approve/Reject; who you're waiting on, with Send reminder), **Team** (one row per person: email, status, send a request), **Schedule & rules** (when Sentinel checks Square, and what it does when a punch is missing, as on/off switches), **Reports** (filters, results table, CSV, activity log) and **Settings** (Square connection, email sender, plan, and folded "Testing tools").
+Developer wording is gone ("staged for testing", "each employee period is claimed once"). Banners explain what's missing (no plan, Square not connected). Every field has a visible label.
+
+### 2. Could a customer notice? Yes, the Sentinel layout. Same addresses: /time-card-manager and /time-card-manager/responses both show the tabbed page (?tab= picks the tab). Every form posts to the same action with the same field names and returns to the same address as before, so no email, text, Square or billing behavior changed. Visiting /time-card-manager now also loads (and, as /responses already did, creates if missing) the missing-punch settings row.
+
+### 3. Files
+New: app/app/time-card-manager/sentinel-view.tsx, sentinel-tabs.ts, sentinel-messages.tsx, tests/sentinel-tabs.test.mts (new test, 4 cases; package.json gets test:sentinel-tabs). Rewritten: app/app/time-card-manager/page.tsx and responses/page.tsx (thin wrappers). app/globals.css. No existing tests edited. No dependencies added.
+Includes PR 44 and PR 45 (merged into this branch); merge those first.
+
+### 4. Checks
+```
+node scripts/check-boundaries.mjs          -> PASS
+npx depcruise ... packages                 -> no dependency violations found (39 modules, 34 dependencies cruised)
+bash scripts/check-test-weakening.sh       -> PASS: no check-weakening patterns added.
+npm run typecheck                          -> ✓ (no errors)
+npm test                                   -> pass 142 fail 0   (138 + 4 new)
+bash scripts/check-isolation.sh sentinel   -> SKIPPED: apps/sentinel does not exist yet.
+```
+Local click-through (Playwright, sample data): saving an employee email lands on Team with "Employee email saved."; Reject lands on Inbox with "Rejected and added to the record."; Reports filter for "Sam" shows 2 matching.
+
+### 5. NOT VERIFIED
+- Not on QA yet. Local copy only, with made-up team and requests; Square not connected locally, so the "connected" states were checked by reading code.
+- Safari not checked. "Save rules" (with its confirm dialog) not clicked through.
+
+### 6. Next
+PR 3: Sentinel setup checklist for new customers.
