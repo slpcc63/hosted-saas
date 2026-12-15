@@ -37,15 +37,15 @@ export default async function EmployeeSubscriptionPage({ params }: EmployeeSubsc
 
   return (
     <main className="calendar-employee-subscription-shell">
-      <a className="brand" href="https://slpcc63.com">SLPCC63</a>
+      <a className="brand" href="https://www.doxleapps.com">Doxle</a>
       <section className="dashboard-card calendar-employee-subscription-card">
-        <div className="eyebrow">Square Calendar Sync</div>
+        <div className="eyebrow">Cadence</div>
         {accessState === "active" ? (
           <>
             <h1>Add your work schedule</h1>
             <p>
-              Your employer created <strong>{settings.calendarName}</strong> for you. No SLPCC63
-              account or sign-in is required.
+              Your employer created <strong>{settings.calendarName}</strong> for you. You don&apos;t need a Doxle
+              account or sign-in.
             </p>
 
             <ul className="calendar-setup-facts">

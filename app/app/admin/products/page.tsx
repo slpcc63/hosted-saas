@@ -50,7 +50,7 @@ export default async function AdminProductsPage({ searchParams }: AdminProductsP
               <input name="redirectTo" type="hidden" value={redirectTo} />
               <label>
                 Title
-                <input name="title" placeholder="Square Calendar Sync" required type="text" />
+                <input name="title" placeholder="Cadence" required type="text" />
               </label>
               <label>
                 Category

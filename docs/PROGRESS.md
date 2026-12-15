@@ -970,6 +970,28 @@ Yes: the dashboard layout and the new Cadence card; the Square connect success/f
 ### 4. Protected files or tests touched?
 No existing test edited. One new test file added.
 
+## Report: App UX step 3 — Cadence and Sentinel names and wording (owner approved the 4-step plan, Dec 15)
+
+### 1. What changed, in everyday words
+The Cadence and Sentinel pages now use those names instead of "Calendar Sync" and "Time Card Manager", and the internal notes ("M4 status", "event-shaped email", "Resend setup", "phase 1") are replaced with plain customer wording. Plans show as "Sentinel: Operations" and "Sentinel: Scale". Error messages about connecting Square now say what happened and what to do. Cadence and Sentinel pages get the Doxle footer and tab titles.
+
+### 2. Could a customer notice anything?
+Yes, wording only. Page addresses, buttons' actions, prices, Stripe price keys and product ids (slugs) are unchanged.
+- The product's display name in the database changes from "Square Time Card Manager" to "Sentinel" (and the Cadence draft from "Square Calendar Sync" to "Cadence") the next time anyone opens the dashboard, because the catalog seed updates rows by slug. Plan names (Operations, Scale) are unchanged, so no duplicate plans.
+- Cadence's employee "add your work schedule" page now says Doxle instead of SLPCC63 (it is not one of the Twilio campaign pages).
+- NOT changed: emails and texts (Sentinel's emails and test email still say "Time Card Manager", Cadence's emails still mention SLPCC63); the Twilio campaign pages; the employee time-card response pages.
+
+### 3. Files
+- Edited (text only): app/app/time-card-manager/page.tsx, app/app/time-card-manager/responses/page.tsx, app/app/calendar-sink/manager-page.tsx, app/app/calendar-sink/page.tsx (tab title), app/app/calendar-sink/subscribe/[token]/page.tsx, app/app/admin/products/page.tsx (a placeholder), lib/catalog-data.ts (product title and plan descriptions), lib/square-time-card-manager-dashboard-summary.ts (Sentinel's dashboard card wording).
+- Tests edited: tests/dashboard-registry.test.mts and tests/calendar-sync.test.mts (see 4).
+- Created / Moved / Deleted: none.
+
+### 4. Protected files or tests touched?
+Tests: yes. Two existing tests pinned the old wording, so their expected text is updated to the new wording (same checks, new words):
+- tests/dashboard-registry.test.mts: Sentinel card title, description, status label and button labels.
+- tests/calendar-sync.test.mts: the employee page's "no account needed" sentence now expects Doxle, and a new check that SLPCC63 is gone from that page.
+OWNER APPROVAL: pending (merging this PR is the approval).
+
 ### 5. Command output
 ```
 node scripts/check-boundaries.mjs          -> PASS
@@ -993,3 +1015,22 @@ None.
 
 ### 9. Next
 Step 3: Cadence and Sentinel names and wording on their own pages (includes updating the Sentinel card's pinned test wording).
+
+npm test                                   -> pass 134 fail 0
+bash scripts/check-isolation.sh sentinel   -> SKIPPED: apps/sentinel does not exist yet.
+```
+Test count before → after: 134 → 134 (one assertion added inside an existing test).
+
+### 6. NOT VERIFIED
+- Not seen on QA yet. Checked on a local copy with an empty database (screenshots in project files claude/app-ux/screens/after-step3-*). Pages that only show with a Sentinel plan or a connected Square were checked by reading the code, not on screen.
+- The QA database rename of the product title happens on the first dashboard visit after deploy; not observed on QA.
+
+### 7. Risks and surprises
+- Open PR #36 (Cadence characterization tests) pins Cadence email and feed text that says SLPCC63; this PR deliberately does not touch those.
+- Emails and texts still use the old names: separate work (brand findings P7, and the texts wait for the new Twilio campaign).
+
+### 8. Stop-and-ask items raised
+Test wording updates (above).
+
+### 9. Next
+Step 4: Account and Subscriptions pages clean-up.
