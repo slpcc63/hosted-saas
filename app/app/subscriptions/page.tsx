@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { AppFooter } from "@/components/doxle/app-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getDefaultManagedSenderEmail, getManagedSenderDomain } from "@/lib/email";
 import {
@@ -10,6 +12,8 @@ import { getPublicRouting } from "@/lib/request-routing";
 import { ensureSeedCatalog } from "@/lib/seed";
 import { isStripeConfigured } from "@/packages/billing/stripe";
 import { getSubscriptionsForCustomer } from "@/packages/billing/subscriptions";
+
+export const metadata: Metadata = { title: "Subscriptions" };
 
 type SubscriptionsPageProps = {
   searchParams?: Promise<{
@@ -198,6 +202,7 @@ export default async function SubscriptionsPage({ searchParams }: SubscriptionsP
           </aside>
         </div>
       </main>
+      <AppFooter />
     </>
   );
 }

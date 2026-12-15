@@ -1,5 +1,7 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { AppFooter } from "@/components/doxle/app-footer";
 import { SiteHeader } from "@/components/site-header";
 import { db } from "@/lib/db";
 import { requireAdminUser } from "@/lib/admin";
@@ -12,6 +14,8 @@ import {
 import { getPublishedSubscriptionPlans } from "@/packages/billing/products";
 
 import { grantTestAccessAction, revokeTestAccessAction } from "./actions";
+
+export const metadata: Metadata = { title: "Test access (admin)" };
 
 type TestAccessPageProps = {
   searchParams?: Promise<{
@@ -113,6 +117,7 @@ export default async function TestAccessPage({ searchParams }: TestAccessPagePro
           </aside>
         </div>
       </main>
+      <AppFooter />
     </>
   );
 }

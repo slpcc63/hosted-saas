@@ -1,7 +1,6 @@
 "use client";
 
 import type { FormEvent } from "react";
-import Link from "next/link";
 import { useState } from "react";
 
 import { authClient } from "@/packages/identity/auth-client";
@@ -14,7 +13,7 @@ type AuthFormProps = {
 };
 
 export function AuthForm({ googleEnabled, nextPath, resetPath }: AuthFormProps) {
-  const [mode, setMode] = useState<"forgot-password" | "sign-in" | "sign-up">("sign-up");
+  const [mode, setMode] = useState<"forgot-password" | "sign-in" | "sign-up">("sign-in");
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -122,17 +121,6 @@ export function AuthForm({ googleEnabled, nextPath, resetPath }: AuthFormProps) 
 
       <div className="auth-toggle">
         <button
-          className={`pill-button auth-toggle-button${mode === "sign-up" ? " active" : ""}`}
-          onClick={() => {
-            setMode("sign-up");
-            setError(null);
-            setStatusMessage(null);
-          }}
-          type="button"
-        >
-          Create account
-        </button>
-        <button
           className={`pill-button auth-toggle-button${mode === "sign-in" ? " active" : ""}`}
           onClick={() => {
             setMode("sign-in");
@@ -142,6 +130,17 @@ export function AuthForm({ googleEnabled, nextPath, resetPath }: AuthFormProps) 
           type="button"
         >
           Sign in
+        </button>
+        <button
+          className={`pill-button auth-toggle-button${mode === "sign-up" ? " active" : ""}`}
+          onClick={() => {
+            setMode("sign-up");
+            setError(null);
+            setStatusMessage(null);
+          }}
+          type="button"
+        >
+          Create account
         </button>
       </div>
 
@@ -158,7 +157,7 @@ export function AuthForm({ googleEnabled, nextPath, resetPath }: AuthFormProps) 
             autoComplete="email"
             disabled={isSubmitting}
             name="email"
-            placeholder="you@slpcc63.com"
+            placeholder="you@yourbusiness.com"
             type="email"
             required
           />
@@ -224,16 +223,13 @@ export function AuthForm({ googleEnabled, nextPath, resetPath }: AuthFormProps) 
         </button>
       ) : null}
 
-      <p className="auth-helper">
-        {mode === "sign-up"
-          ? "Create your app account with email and password."
-          : mode === "sign-in"
-            ? "Use your account to access the protected app routes."
-            : "For privacy, the same confirmation appears whether or not the email is registered."}
-      </p>
-      <Link className="pill" href={nextPath}>
-        Dashboard after sign-in
-      </Link>
+      {mode === "sign-in" ? null : (
+        <p className="auth-helper">
+          {mode === "sign-up"
+            ? "Use your work email. Creating an account doesn't switch on an extension by itself; we set that up with you."
+            : "If that email has an account, we'll send a link to choose a new password."}
+        </p>
+      )}
     </div>
   );
 }

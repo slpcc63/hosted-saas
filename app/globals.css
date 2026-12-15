@@ -1756,3 +1756,205 @@ textarea {
     width: 100%;
   }
 }
+
+/* ------------------------------------------------------------------
+   Doxle theme for the app (Dec 2026).
+   Applies only to pages that render the Doxle header (.doxle-header), so the
+   pages tied to the approved Twilio campaign keep their current look.
+   Colours match www.doxleapps.com; light/dark follows the device.
+   ------------------------------------------------------------------ */
+body:has(.doxle-header) {
+  --bg: #F7F8FC;
+  --bg-subtle: #EEF1F8;
+  --card: #FFFFFF;
+  --card-muted: #F9FAFD;
+  --border: #DFE4EF;
+  --border-strong: #68748A;
+  --text: #18213A;
+  --muted: #4E5B73;
+  --accent: #354AC8;
+  --on-accent: #FFFFFF;
+  --accent-soft: #EEF1F8;
+  --link: #354AC8;
+  --success: #1F6A3B;
+  --danger: #A32E2E;
+  --warning: #855F10;
+  --shadow: 0 1px 2px rgba(24, 33, 58, 0.06), 0 4px 16px rgba(24, 33, 58, 0.06);
+  --header-bg: rgba(247, 248, 252, 0.9);
+  color-scheme: light;
+  background: var(--bg);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  body:has(.doxle-header) {
+    --bg: #0B1023;
+    --bg-subtle: #1C2542;
+    --card: #151C34;
+    --card-muted: #1A2240;
+    --border: #303B58;
+    --border-strong: #8493B2;
+    --text: #F7F8FC;
+    --muted: #B8C3DB;
+    --accent: #4B63F2;
+    --accent-soft: #1C2542;
+    --link: #B7C6FF;
+    --success: #7FD8A2;
+    --danger: #FF9D9D;
+    --warning: #F2C66D;
+    --shadow: none;
+    --header-bg: rgba(11, 16, 35, 0.9);
+    color-scheme: dark;
+  }
+}
+
+body:has(.doxle-header) .site-header {
+  background: var(--header-bg);
+  border-bottom-color: var(--border);
+}
+
+body:has(.doxle-header) .pill.primary,
+body:has(.doxle-header) .auth-toggle-button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent, #FFFFFF);
+}
+
+body:has(.doxle-header) .pill {
+  border-radius: 12px;
+  min-height: 44px;
+}
+
+body:has(.doxle-header) .pill:not(.primary) {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+body:has(.doxle-header) a:focus-visible,
+body:has(.doxle-header) button:focus-visible,
+body:has(.doxle-header) input:focus-visible,
+body:has(.doxle-header) select:focus-visible,
+body:has(.doxle-header) textarea:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+body:has(.doxle-header) input,
+body:has(.doxle-header) select,
+body:has(.doxle-header) textarea {
+  color: var(--text);
+}
+
+/* Warning and status colours that were fixed for a white page */
+body:has(.doxle-header) .calendar-status.attention { color: var(--warning); }
+body:has(.doxle-header) .delivery-log-row { background: var(--card-muted); }
+@media (prefers-color-scheme: dark) {
+  body:has(.doxle-header) .delivery-log-channel,
+  body:has(.doxle-header) .delivery-log-status.sent { color: #7FD8A2; }
+  body:has(.doxle-header) .delivery-log-status.failed { color: #FF9DB5; }
+  body:has(.doxle-header) .delivery-log-status.blocked { color: #F2C66D; }
+  body:has(.doxle-header) .calendar-provider-primary { border-color: var(--border-strong); }
+}
+
+/* Header */
+.doxle-header .nav { min-height: 44px; }
+.doxle-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  color: var(--text);
+}
+.doxle-brand img { width: 32px; height: 32px; border-radius: 8px; }
+.doxle-header .nav-links { gap: 0.25rem; }
+.doxle-header .nav-links a:not(.pill) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.7rem;
+  border-radius: 10px;
+  font-weight: 500;
+}
+.doxle-header .nav-links a:not(.pill):hover { color: var(--text); background: var(--bg-subtle); }
+.doxle-header .nav-links a[aria-current="page"] { color: var(--text); background: var(--bg-subtle); font-weight: 600; }
+.doxle-header .nav-links .pill.primary {
+  /* Sign out: a quiet outline button, not the main action on every page */
+  background: transparent;
+  color: var(--text);
+  border-color: var(--border-strong);
+  margin-left: 0.5rem;
+}
+.doxle-admin-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: 0.5rem;
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--border);
+}
+.doxle-admin-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.doxle-header-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--link);
+  font-weight: 600;
+}
+.doxle-header .nav-menu-toggle {
+  min-height: 44px;
+  border-radius: 12px;
+  border-color: var(--border-strong);
+  background: transparent;
+  color: var(--text);
+}
+
+/* Footer */
+.doxle-footer {
+  margin-top: 4rem;
+  padding: 2rem 0 3rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.doxle-footer-brand { display: inline-flex; align-items: center; gap: 8px; }
+.doxle-footer-brand img { border-radius: 5px; }
+.doxle-footer nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
+.doxle-footer nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--link); }
+
+/* Sign-in */
+.doxle-auth-page { display: flex; justify-content: center; padding-top: 3rem; }
+.doxle-auth-card { width: min(460px, 100%); }
+.doxle-auth-card h1 { font-size: 2rem; }
+
+@media (max-width: 720px) {
+  .doxle-admin-links { margin-left: 0; padding-left: 0; border-left: 0; padding-top: 0.5rem; border-top: 1px solid var(--border); }
+  .doxle-header .nav-links .pill.primary { margin-left: 0; }
+}
+
+/* Text-style buttons ("Forgot your password?", "Back to sign in") */
+body:has(.doxle-header) .pill-button:not(.pill):not(.auth-toggle-button) {
+  margin-top: 0.5rem;
+  padding: 0;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.doxle-auth-card h1 { margin-bottom: 0.5rem; }
