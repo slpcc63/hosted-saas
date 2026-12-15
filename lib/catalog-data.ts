@@ -32,19 +32,19 @@ export type SeedProduct = {
 
 export const seedProducts: SeedProduct[] = [
   {
-    title: "Square Time Card Manager",
+    title: "Sentinel",
     slug: "square-time-card-manager",
     category: "square_plugin",
     platform: "Square",
     pricingModel: "subscription",
-    shortDescription: "Current approved scope: connect Square, review open timecards, and manage missed clock-out notification workflows.",
+    shortDescription: "Catch missed punches before they pile up: Sentinel spots missing clock-ins and clock-outs in Square and asks the employee for their real times.",
     status: "active",
     published: true,
     demoAvailable: true,
     plans: [
       {
         name: "Operations",
-        description: "Current approved phase 1 package for the Time Card Manager.",
+        description: "Missed-punch alerts and employee confirmations by email.",
         price: 79,
         billingInterval: "monthly",
         featuresIncluded: ["Email notifications"],
@@ -55,7 +55,7 @@ export const seedProducts: SeedProduct[] = [
       },
       {
         name: "Scale",
-        description: "Approved texting package for teams that need SMS notifications and a monthly text allowance.",
+        description: "Everything in Operations, plus text messages (up to 500 a month).",
         price: 149,
         billingInterval: "monthly",
         featuresIncluded: ["Email notifications", "Text notifications"],
@@ -67,7 +67,7 @@ export const seedProducts: SeedProduct[] = [
     ]
   },
   {
-    title: "Square Calendar Sync",
+    title: "Cadence",
     slug: "square-calendar-sync",
     category: "square_plugin",
     platform: "Square",
