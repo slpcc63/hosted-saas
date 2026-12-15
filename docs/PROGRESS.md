@@ -1063,6 +1063,44 @@ Test wording updates (above).
 Step 4: Account and Subscriptions pages clean-up.
 
 Plan complete after this. Possible follow-ups for the owner to choose: Cadence/Sentinel addresses (/app/cadence, /app/sentinel with redirects), emails in Doxle branding (brand findings P7).
+
+## 2026-12-15: App redesign PR 1 of 5: navigation, account menu, page header, form layout (App UX lane)
+
+### 1. What changed (plain language)
+- The top bar now holds only Dashboard, Cadence and Sentinel. Account, Subscriptions, the admin pages and Sign out moved into a menu under the business name on the right. On phones they sit at the bottom of the one Menu.
+- New shared page header (product icon, title, status, main button) used on Account, Subscriptions, Cadence and both Sentinel pages.
+- Account page: business details as a one-column form with labels above fields, and sign-in/support facts beside it.
+- Subscriptions page: "Your plans" in one panel, then "Plans you can add" as cards side by side. No billing code changed.
+- Sentinel: the duplicate "Open confirmation inbox" box is replaced by an "Open inbox" button in the header. The rest of the Sentinel and Cadence pages is rebuilt in PRs 2 to 4.
+
+Owner approved this plan Dec 15 (decision card, "Approve, build in order"). Plan: project file claude/app-ux/app-redesign-plan.md.
+
+### 2. Could a customer notice? Yes: layout and navigation of the signed-in app. No URLs, emails, texts, billing or data changed. Campaign pages (time-card-response, time-card-digest, /privacy, /terms, SMS consent) untouched.
+
+### 3. Files
+components/site-header.tsx, components/doxle/account-menu.tsx (new), components/doxle/page-header.tsx (new), app/app/account/page.tsx, app/app/subscriptions/page.tsx, app/app/calendar-sink/manager-page.tsx, app/app/time-card-manager/page.tsx, app/app/time-card-manager/responses/page.tsx, app/globals.css. No dependencies added. No tests edited.
+
+### 4. Checks
+```
+node scripts/check-boundaries.mjs          -> PASS
+npx depcruise ... packages                 -> no dependency violations found (39 modules, 34 dependencies cruised)
+bash scripts/check-test-weakening.sh       -> PASS: no check-weakening patterns added.
+npm run typecheck                          -> ✓ (tsc --noEmit, no errors)
+npm test                                   -> pass 138 fail 0
+bash scripts/check-isolation.sh sentinel   -> SKIPPED: apps/sentinel does not exist yet.
+```
+
+### 5. NOT VERIFIED
+- Not seen on QA yet. Screenshots from a local copy (Chrome, desktop and phone, light and dark): project files claude/app-ux/screens/pr1-*.
+- Safari not checked (no Safari in the sandbox).
+- The business name in the menu comes from Account > Business name; if empty it falls back to the person's name, then email.
+
+### 6. Risks and surprises
+- Subscriptions shows the Sentinel sender as notifications@slpcc63.com (old domain). Email sender is Platform's area; not changed here.
+- PR 44 (checkbox/date fixes) also appends to app/globals.css and this file; whichever merges second needs the base merged in.
+
+### 7. Next
+PR 2: Sentinel tabs (Inbox, Team, Schedule & rules, Reports, Settings).
 ## 2026-12-09: PLAN 4.1, Cadence characterization tests (Cadence lane, Claude)
 
 ### 1. What changed, in plain language

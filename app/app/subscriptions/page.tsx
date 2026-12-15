@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AppFooter } from "@/components/doxle/app-footer";
+import { PageHeader } from "@/components/doxle/page-header";
 import { SiteHeader } from "@/components/site-header";
 import { getDefaultManagedSenderEmail, getManagedSenderDomain } from "@/lib/email";
 import {
@@ -40,11 +41,10 @@ export default async function SubscriptionsPage({ searchParams }: SubscriptionsP
   return (
     <>
       <SiteHeader appMode />
-      <main className="shell dashboard">
-        <div className="dashboard-grid">
-          <section className="dashboard-card">
-            <h1>Subscriptions</h1>
-            <p>Your plans for Doxle&apos;s Square extensions.</p>
+      <main className="shell dashboard doxle-page">
+        <PageHeader description="Your plans for Doxle's Square extensions." title="Subscriptions" />
+          <section className="doxle-panel">
+            <h2>Your plans</h2>
             {params?.saved === "subscription" ? (
               <p className="form-success">Your plan is active.</p>
             ) : null}
@@ -131,12 +131,16 @@ export default async function SubscriptionsPage({ searchParams }: SubscriptionsP
               </p>
             ) : null}
 
-            <div className="stack-list">
-              {!stripeEnabled ? (
-                <p className="auth-helper" role="status">
+          </section>
+
+          <section className="doxle-section">
+            <h2>Plans you can add</h2>
+            {!stripeEnabled ? (
+                <p className="doxle-panel-help" role="status">
                   Online checkout isn&apos;t open yet. During the pilot we set plans up with you.
                 </p>
               ) : null}
+            <div className="doxle-plan-grid">
               {availablePlans.map((plan) => {
                 const alreadySubscribed = activeProductIds.has(plan.productId);
 
@@ -194,17 +198,9 @@ export default async function SubscriptionsPage({ searchParams }: SubscriptionsP
             </div>
           </section>
 
-          <aside className="dashboard-card">
-            <h2>Questions about plans?</h2>
-            <p>
-              Email <a href={doxleSupportHref}>{doxleSupportEmail}</a> and we&apos;ll get back to you.
-            </p>
-            <div className="metric">
-              <strong>Account</strong>
-              {customer.email}
-            </div>
-          </aside>
-        </div>
+          <p className="doxle-page-note">
+            Questions about plans? Email <a href={doxleSupportHref}>{doxleSupportEmail}</a> and we&apos;ll get back to you.
+          </p>
       </main>
       <AppFooter />
     </>
