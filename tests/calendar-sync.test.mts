@@ -388,7 +388,9 @@ test("employee setup page keeps accurate Apple and Google actions and paused wor
   assert.match(pageSource, /Use a computer browser/);
   assert.match(pageSource, /Other calendars → From URL/);
   assert.match(pageSource, /This calendar is paused/);
-  assert.match(pageSource, /No SLPCC63\s*account or sign-in is required/);
+  // App UX step 3 (Dec 2026): Doxle name replaces SLPCC63; the "no account needed" promise stays.
+  assert.match(pageSource, /You don&apos;t need a Doxle\s*account or sign-in/);
+  assert.doesNotMatch(pageSource, /SLPCC63/);
 });
 
 // PLAN 2.5 part 2d (owner-approved test edit, 2026-12-04): Cadence no longer builds its tables at

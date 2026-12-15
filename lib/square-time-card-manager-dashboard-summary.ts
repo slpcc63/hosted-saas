@@ -1,8 +1,8 @@
 import type { DashboardContext, DashboardSummary } from "../packages/runtime-kit/dashboard.ts";
 import type { TimeCardManagerOverview } from "./square-time-card-manager.ts";
 
-// Sentinel's dashboard card. Wording and figures are exactly what the dashboard page showed before
-// PLAN 2.8 (pinned by tests/dashboard-registry.test.mts).
+// Sentinel's dashboard card. Figures are as before PLAN 2.8; wording updated to the Doxle names
+// (App UX step 3, Dec 2026). Pinned by tests/dashboard-registry.test.mts.
 export function buildTimeCardManagerDashboardSummary(
   overview: TimeCardManagerOverview,
   context: Pick<DashboardContext, "appPath">
@@ -23,13 +23,13 @@ export function buildTimeCardManagerDashboardSummary(
     extensionId: "time-card-manager",
     alert: overview.alertMessage
       ? {
-          title: "Time card texting paused",
+          title: "Sentinel texts paused",
           message: overview.alertMessage,
           action: { label: "Manage subscription", href: subscriptionsPath }
         }
       : undefined,
     headlineStats: [
-      { label: "Subscriptions", value: entitlement ? entitlement.packageName : "No time card plan yet" },
+      { label: "Subscriptions", value: entitlement ? entitlement.packageName : "No Sentinel plan yet" },
       {
         label: "Billing",
         value: overview.currentUsage
@@ -38,13 +38,15 @@ export function buildTimeCardManagerDashboardSummary(
       }
     ],
     card: {
-      title: "Square Time Card Manager",
+      title: "Sentinel",
       description: entitlement
-        ? `Configured mode: ${overview.settings.notificationMode.replaceAll("_", " ")}`
-        : "Subscribe first to unlock time card notification controls.",
-      statusLabel: overview.textingLive
-        ? overview.delivery.effectiveMode.replaceAll("_", " ")
-        : "email live",
+        ? `Sends by: ${overview.settings.notificationMode.replaceAll("_", " ")}`
+        : "Catch missed punches before they pile up. Choose a plan to switch Sentinel on.",
+      statusLabel: entitlement
+        ? overview.textingLive
+          ? sentenceCase(overview.delivery.effectiveMode.replaceAll("_", " "))
+          : "Email on"
+        : "No plan yet",
       stats: entitlement
         ? [
             { label: "Package", value: entitlement.packageName },
@@ -55,10 +57,14 @@ export function buildTimeCardManagerDashboardSummary(
         : [],
       actions: entitlement
         ? [
-            { label: "Manage time card settings", href: timeCardPath, primary: true },
+            { label: "Open Sentinel", href: timeCardPath, primary: true },
             { label: "Manage subscription", href: subscriptionsPath }
           ]
-        : [{ label: "Subscribe to Time Card Manager", href: subscriptionsPath, primary: true }]
+        : [{ label: "Choose a plan", href: subscriptionsPath, primary: true }]
     }
   };
+}
+
+function sentenceCase(text: string) {
+  return text ? text[0].toUpperCase() + text.slice(1) : text;
 }

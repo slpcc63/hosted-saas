@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import {
   reviewTimeCardConfirmationRequestAction,
   resendTimeCardConfirmationRequestAction,
@@ -7,6 +8,7 @@ import {
   syncTimeCardEmployeesAction
 } from "@/app/app/actions";
 import { ConfirmFormSubmit } from "@/components/confirm-form-submit";
+import { AppFooter } from "@/components/doxle/app-footer";
 import { SiteHeader } from "@/components/site-header";
 import { requireCurrentCustomer } from "@/packages/identity/customers";
 import { getPublicRouting } from "@/lib/request-routing";
@@ -26,6 +28,8 @@ import {
   filterTimeCardConfirmationRequests,
   isTimeCardRequestOverdue
 } from "@/lib/time-card-report";
+
+export const metadata: Metadata = { title: "Employee confirmations · Sentinel" };
 
 const weekdayOptions = [
   "Sunday",
@@ -111,13 +115,13 @@ export default async function ManagerResponsesPage({
     <>
       <SiteHeader appMode />
       <main className="shell dashboard">
-        <div className="eyebrow">Time Card Manager</div>
+        <div className="eyebrow">Sentinel</div>
         <div className="section-heading">
           <div>
             <h1>Employee confirmations</h1>
             <p>Manage employee contacts, send requests, and review email, form, and text responses.</p>
           </div>
-          <a className="pill" href={timeCardPath}>Back to alerts</a>
+          <a className="pill" href={timeCardPath}>Back to Sentinel settings</a>
         </div>
 
         {query?.saved === "employees_synced" ? (
@@ -148,7 +152,7 @@ export default async function ManagerResponsesPage({
           <p className="form-error">Enter a valid employee email address and timezone.</p>
         ) : null}
         {query?.error === "confirmation_subscription_missing" ? (
-          <p className="form-error">An active Time Card Manager subscription is required.</p>
+          <p className="form-error">You need an active Sentinel plan for this.</p>
         ) : null}
         {query?.error === "confirmation_employee_email_missing" ? (
           <p className="form-error">Save a valid email for that employee before sending.</p>
@@ -160,7 +164,7 @@ export default async function ManagerResponsesPage({
           <p className="form-error">A request already exists for that employee and period.</p>
         ) : null}
         {query?.error === "confirmation_send_failed" ? (
-          <p className="form-error">The request could not be sent. Check the email provider configuration.</p>
+          <p className="form-error">The request couldn&apos;t be sent. Try again; if it keeps failing, contact support.</p>
         ) : null}
         {query?.error === "confirmation_resend_failed" ? (
           <p className="form-error">The reminder could not be sent, or the request is no longer open.</p>
@@ -174,11 +178,11 @@ export default async function ManagerResponsesPage({
 
         {!subscription ? (
           <div className="dashboard-alert warning">
-            <strong>Setup mode — subscription required for sending</strong>
+            <strong>Setup mode: choose a plan to start sending</strong>
             <p>
-              You can review history, maintain the Square roster, and export reports.
-              Sending confirmations, reminders, and weekly automation remain locked until
-              a Time Card Manager subscription is active.
+              You can review history, keep your Square team list up to date and export
+              reports. Sending confirmations, reminders and weekly checks starts once a
+              Sentinel plan is active.
             </p>
             <a className="pill primary" href={subscriptionsPath}>View subscription plans</a>
           </div>
@@ -706,6 +710,7 @@ export default async function ManagerResponsesPage({
           </aside>
         </div>
       </main>
+      <AppFooter />
     </>
   );
 }

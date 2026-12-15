@@ -17,21 +17,21 @@ test("dashboard page imports no extension code, only the provider list", () => {
   assert.match(page, /from "\.\/providers"/);
 });
 
-test("Sentinel card without a plan keeps its old wording", () => {
+test("Sentinel card without a plan uses the Doxle wording", () => {
   const summary = buildTimeCardManagerDashboardSummary({
     ...base, entitlement: null, currentUsage: null, textingLive: false, automationLive: false, nextRunLabel: null, alertMessage: null
   } as never, { appPath });
 
   assert.equal(summary.alert, undefined);
   assert.deepEqual(summary.headlineStats, [
-    { label: "Subscriptions", value: "No time card plan yet" },
+    { label: "Subscriptions", value: "No Sentinel plan yet" },
     { label: "Billing", value: "No text usage yet" }
   ]);
-  assert.equal(summary.card.title, "Square Time Card Manager");
-  assert.equal(summary.card.description, "Subscribe first to unlock time card notification controls.");
-  assert.equal(summary.card.statusLabel, "email live");
+  assert.equal(summary.card.title, "Sentinel");
+  assert.equal(summary.card.description, "Catch missed punches before they pile up. Choose a plan to switch Sentinel on.");
+  assert.equal(summary.card.statusLabel, "No plan yet");
   assert.deepEqual(summary.card.stats, []);
-  assert.deepEqual(summary.card.actions, [{ label: "Subscribe to Time Card Manager", href: "/app/subscriptions", primary: true }]);
+  assert.deepEqual(summary.card.actions, [{ label: "Choose a plan", href: "/app/subscriptions", primary: true }]);
 });
 
 test("Sentinel card with a plan keeps its figures, next-run wording and links", () => {
@@ -46,7 +46,7 @@ test("Sentinel card with a plan keeps its figures, next-run wording and links", 
   } as never, { appPath: (path) => path });
 
   assert.deepEqual(summary.alert, {
-    title: "Time card texting paused",
+    title: "Sentinel texts paused",
     message: "Text limit reached.",
     action: { label: "Manage subscription", href: "/subscriptions" }
   });
@@ -54,8 +54,8 @@ test("Sentinel card with a plan keeps its figures, next-run wording and links", 
     { label: "Subscriptions", value: "Scale" },
     { label: "Billing", value: "12/500 texts used" }
   ]);
-  assert.equal(summary.card.description, "Configured mode: email and text");
-  assert.equal(summary.card.statusLabel, "text first");
+  assert.equal(summary.card.description, "Sends by: email and text");
+  assert.equal(summary.card.statusLabel, "Text first");
   assert.deepEqual(summary.card.stats, [
     { label: "Package", value: "Scale" },
     { label: "Texts left", value: "42" },
@@ -63,7 +63,7 @@ test("Sentinel card with a plan keeps its figures, next-run wording and links", 
     { label: "Email sender", value: "notify@slpcc63.com" }
   ]);
   assert.deepEqual(summary.card.actions, [
-    { label: "Manage time card settings", href: "/time-card-manager", primary: true },
+    { label: "Open Sentinel", href: "/time-card-manager", primary: true },
     { label: "Manage subscription", href: "/subscriptions" }
   ]);
 });
