@@ -7,7 +7,8 @@ Your claims count for nothing until a command proves them.
 ## 1. Read first, every session
 1. This file, then `PLAN.md` (find the first unchecked item; work only on that item).
 2. `docs/ARCHITECTURE.md` (target structure and the rules behind it).
-3. The last entry in `docs/PROGRESS.md` (what happened last session).
+3. The descriptions of the last few PRs merged into `integration/v1` (what happened last session).
+   `docs/PROGRESS.md` holds the history up to 2026-12-15 and is no longer added to.
 
 Do not rely on chat history. If the repo files and the chat disagree, the repo files win.
 
@@ -35,8 +36,7 @@ registry, not by importing them.
 `extensions.json`, `guardrails.config.json`, `.dependency-cruiser.cjs`, `scripts/`, `.github/`,
 `AGENTS.md`, `PLAN.md`, `docs/ARCHITECTURE.md`, `docs/REVIEW_CHECKLIST.md`.
 If a check fails and the "fix" is to change one of these, **stop and ask**. A failing check
-means the code is wrong, not the check. Only exception: ticking boxes and adding notes in `PLAN.md`
-and appending to `docs/PROGRESS.md`.
+means the code is wrong, not the check. Only exception: ticking boxes and adding notes in `PLAN.md`.
 
 ## 5. Stop and ask the owner (do not continue, do not work around) when
 1. A check fails and you think the check is wrong.
@@ -64,7 +64,9 @@ bash scripts/check-isolation.sh sentinel     # and cadence / closeout once those
 Any command you cannot run, or that fails, is listed as **NOT VERIFIED** with the reason.
 Never write "should work", "likely passes" or "all tests pass" without the output next to it.
 
-## 7. Report format (fill `docs/REPORT_TEMPLATE.md`; append it to `docs/PROGRESS.md`)
+## 7. Report format (fill `docs/REPORT_TEMPLATE.md`; put it in the PR description)
+The report goes in the PR description only. Do not add it to `docs/PROGRESS.md` (owner decision
+2026-12-15: every PR appending to the same file caused merge conflicts between parallel PRs).
 Plain language first. A non-programmer must be able to tell what changed, whether anything a
 customer could notice changed, and what you did not check.
 

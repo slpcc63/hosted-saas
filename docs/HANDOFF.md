@@ -11,7 +11,7 @@ then follow `docs/OWNER_GUIDE.md`.
 | `docs/OWNER_GUIDE.md` | you | What to press, how to read results, when to hire a reviewer |
 | `docs/REPORT_TEMPLATE.md` | agent | Evidence-only report after every step |
 | `docs/REVIEW_CHECKLIST.md` | second-AI / human reviewer | Hostile-review checklist |
-| `docs/PROGRESS.md` | everyone | Append-only log, starts with the verified baseline |
+| `docs/PROGRESS.md` | everyone | History up to 2026-12-15 (closed); reports now live in PR descriptions |
 | `extensions.json`, `guardrails.config.json`, `.dependency-cruiser.cjs` | CI | Machine-readable rules (protected) |
 | `scripts/` | CI + agent | `check-boundaries.mjs`, `check-isolation.sh`, `check-test-weakening.sh` |
 | `.github/workflows/guardrails.yml`, `.github/CODEOWNERS` | GitHub | Runs the checks; requires your approval to change protected files |

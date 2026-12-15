@@ -1,4 +1,4 @@
-# PROGRESS.md — append-only log. Newest entry at the bottom. Agents append; nobody edits history.
+# PROGRESS.md — history log up to 2026-12-15. Closed: new reports go in PR descriptions (owner decision 2026-12-15, see AGENTS.md §7). Nobody edits history.
 
 ## Baseline (written by Claude, 2026-11-14)
 - Branch: `integration/v1` = QA (`6f037cb`) fast-forwarded to split-runtime (`b7a3dee`),

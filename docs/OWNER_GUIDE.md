@@ -31,10 +31,10 @@ not be blamed on the refactor later.
 ## 4. Running a session with Codex (or any agent)
 One session = one PLAN item. Start a fresh session each time. Paste:
 
-> Read AGENTS.md, then PLAN.md, then docs/ARCHITECTURE.md, then the last entry of docs/PROGRESS.md.
+> Read AGENTS.md, then PLAN.md, then docs/ARCHITECTURE.md, then the descriptions of the last PRs merged into integration/v1.
 > Work only on PLAN item **<number>**, on a new branch off `integration/v1`. Follow AGENTS.md exactly,
 > including the stop-and-ask list. When finished, fill docs/REPORT_TEMPLATE.md with real command
-> output and append it to docs/PROGRESS.md. Do not start the next item.
+> output and put it in the PR description. Do not start the next item.
 
 ## 5. Reading the result (this is the whole job)
 1. **Is CI green?** Red = not done, whatever the report says. Do not merge red.
