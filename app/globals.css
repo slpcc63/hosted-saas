@@ -2371,3 +2371,25 @@ body:has(.doxle-header) label.doxle-switch-row input[type="checkbox"]:disabled {
 .doxle-row-form { max-width: 46rem; }
 .doxle-row-body .doxle-form { max-width: 40rem; }
 .doxle-row-card > summary .doxle-chip { justify-self: start; }
+
+/* App redesign PR 3: Sentinel setup checklist */
+.doxle-setup { margin-bottom: 1.25rem; }
+.doxle-setup-steps { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+.doxle-setup-step { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.9rem; padding: 0.9rem 1rem; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
+.doxle-setup-step.current { border-color: var(--accent); background: var(--accent-soft); }
+.doxle-setup-mark { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border: 2px solid var(--border-strong); border-radius: 50%; font-weight: 700; color: var(--muted); }
+.doxle-setup-step.current .doxle-setup-mark { border-color: var(--accent); color: var(--accent); }
+.doxle-setup-step.done .doxle-setup-mark { border-color: var(--success); background: var(--success); color: var(--card); }
+.doxle-setup-text { display: grid; gap: 0.15rem; }
+.doxle-setup-text span { color: var(--muted); font-size: 0.93rem; }
+.doxle-setup-step .pill { min-height: 42px; padding: 0.45rem 1rem; white-space: nowrap; }
+.doxle-text-link { color: var(--link); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 560px) {
+  .doxle-setup-step { grid-template-columns: auto 1fr; }
+  .doxle-setup-step > a { grid-column: 2; justify-self: start; }
+}
+@media (max-width: 560px) {
+  .doxle-stat-grid { grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+  .doxle-stat { padding: 0.75rem; font-size: 0.82rem; }
+  .doxle-stat strong { font-size: 1.4rem; }
+}
