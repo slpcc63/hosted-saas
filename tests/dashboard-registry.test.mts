@@ -59,7 +59,7 @@ test("Sentinel card with a plan keeps its figures, next-run wording and links", 
   assert.deepEqual(summary.card.stats, [
     { label: "Package", value: "Scale" },
     { label: "Texts left", value: "42" },
-    { label: "Next run", value: "Wed 6:00 AM (cron setup needed)" },
+    { label: "Next check", value: "Wed 6:00 AM (automatic checks not on yet)" },
     { label: "Email sender", value: "notify@slpcc63.com" }
   ]);
   assert.deepEqual(summary.card.actions, [

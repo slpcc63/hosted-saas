@@ -14,10 +14,10 @@ export function buildTimeCardManagerDashboardSummary(
   const nextRun = overview.nextRunLabel
     ? overview.automationLive
       ? overview.nextRunLabel
-      : `${overview.nextRunLabel} (cron setup needed)`
+      : `${overview.nextRunLabel} (automatic checks not on yet)`
     : overview.automationLive
-      ? "Automation off"
-      : "Cron setup needed";
+      ? "Automatic checks off"
+      : "Automatic checks not on yet";
 
   return {
     extensionId: "time-card-manager",
@@ -51,7 +51,7 @@ export function buildTimeCardManagerDashboardSummary(
         ? [
             { label: "Package", value: entitlement.packageName },
             { label: "Texts left", value: String(overview.delivery.textsRemaining) },
-            { label: "Next run", value: nextRun },
+            { label: "Next check", value: nextRun },
             { label: "Email sender", value: overview.senderProfile.fromEmail }
           ]
         : [],
