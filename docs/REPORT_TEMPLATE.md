@@ -1,6 +1,6 @@
 # Report for PLAN item <number> — <title>
 
-Copy this, fill it in, append it to `docs/PROGRESS.md`, and paste it in the PR description.
+Copy this, fill it in, and paste it in the PR description (not in `docs/PROGRESS.md`, which is closed as of 2026-12-15).
 Plain language. If a section is empty write "none"; never delete a section.
 
 ## 1. What changed, in everyday words (2–4 sentences)
