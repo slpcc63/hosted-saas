@@ -1999,3 +1999,171 @@ body:has(.doxle-header) .dashboard-card p a,
 body:has(.doxle-header) .auth-helper a { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
 .doxle-account-id { font-size: 0.8rem; overflow-wrap: anywhere; color: var(--muted); }
 .doxle-price { text-transform: none; }
+
+/* ------------------------------------------------------------------
+   App redesign PR 1: account menu, shared page header, form layout.
+   ------------------------------------------------------------------ */
+.doxle-header .nav { justify-content: flex-start; gap: 1.5rem; }
+.doxle-header .nav-menu { flex: 1; }
+.doxle-menu-account { display: none; }
+
+/* Account menu (desktop) */
+.doxle-account-menu { position: relative; margin-left: auto; }
+.doxle-account-menu > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0.25rem 0.75rem 0.25rem 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.doxle-account-menu > summary::-webkit-details-marker { display: none; }
+.doxle-account-menu > summary:hover { border-color: var(--border-strong); }
+.doxle-account-name { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doxle-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent, #FFFFFF);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.doxle-caret { width: 0; height: 0; border: 5px solid transparent; border-top-color: currentColor; margin-top: 5px; }
+.doxle-account-menu[open] .doxle-caret { transform: rotate(180deg); margin-top: -5px; }
+.doxle-account-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.5rem);
+  z-index: 30;
+  display: grid;
+  gap: 0.15rem;
+  min-width: 15rem;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 8px 30px rgba(24, 33, 58, 0.16);
+}
+.doxle-account-panel a {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 0.75rem;
+  border-radius: 10px;
+  color: var(--text);
+}
+.doxle-account-panel a:hover,
+.doxle-account-panel a[aria-current="page"] { background: var(--bg-subtle); }
+.doxle-account-panel a[aria-current="page"] { font-weight: 600; }
+.doxle-menu-label {
+  display: block;
+  padding: 0.6rem 0.75rem 0.2rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.doxle-account-panel .pill-button,
+.doxle-menu-account .pill-button {
+  justify-content: flex-start;
+  width: 100%;
+  margin-top: 0.35rem;
+  border: 0;
+  border-radius: 10px;
+  box-shadow: 0 -1px 0 var(--border);
+  background: transparent !important;
+  color: var(--text) !important;
+  font-weight: 500;
+}
+
+@media (max-width: 720px) {
+  .doxle-header .nav { justify-content: space-between; }
+  .doxle-header .nav-menu { flex: none; }
+  .doxle-account-menu { display: none; }
+  .nav-menu.open .doxle-menu-account { display: grid; gap: 0.15rem; margin-top: 0.35rem; padding-top: 0.35rem; border-top: 1px solid var(--border); }
+  .doxle-menu-account .doxle-menu-label { padding-left: 0.75rem; }
+}
+
+/* Shared page header */
+.doxle-page { padding-top: 2.25rem; }
+.doxle-page-header { margin-bottom: 1.75rem; }
+.doxle-page-header-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.doxle-page-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; }
+.doxle-page-title h1 { margin: 0; font-size: clamp(1.8rem, 4vw, 2.3rem); letter-spacing: -0.02em; line-height: 1.15; }
+.doxle-page-icon { width: 48px; height: 48px; border-radius: 22%; border: 1px solid var(--border); }
+.doxle-page-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.doxle-page-description { margin: 0.6rem 0 0; max-width: 46rem; color: var(--muted); line-height: 1.55; }
+.doxle-page-meta { margin: 0.35rem 0 0; color: var(--muted); font-size: 0.92rem; }
+.doxle-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: var(--bg-subtle);
+  color: var(--muted);
+}
+.doxle-status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.doxle-status-chip.good { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+.doxle-status-chip.attention { background: color-mix(in srgb, var(--warning) 16%, transparent); color: var(--warning); }
+
+/* Panels and sections */
+.doxle-panel {
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+.doxle-panel h2, .doxle-section h2 { margin: 0; font-size: 1.25rem; }
+.doxle-panel > p { color: var(--muted); line-height: 1.55; }
+.doxle-panel p a { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
+.doxle-panel-help { margin: 0.35rem 0 1rem; color: var(--muted); }
+.doxle-section { margin-top: 2.25rem; }
+.doxle-section > h2 { margin-bottom: 0.35rem; }
+.doxle-two-col { display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; }
+.doxle-plan-grid { display: grid; gap: 1rem; margin-top: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); }
+.doxle-plan-grid .dashboard-subcard { display: flex; flex-direction: column; gap: 0.6rem; }
+.doxle-plan-grid .dashboard-subcard > :last-child { margin-top: auto; }
+.doxle-page-note { margin-top: 2rem; color: var(--muted); }
+.doxle-page-note a { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
+.doxle-facts { display: grid; gap: 0.9rem; margin: 1rem 0; }
+.doxle-facts dt { font-size: 0.82rem; color: var(--muted); }
+.doxle-facts dd { margin: 0.1rem 0 0; font-weight: 600; overflow-wrap: anywhere; }
+@media (max-width: 860px) { .doxle-two-col { grid-template-columns: 1fr; } }
+
+/* Forms: label above, help under, one column, save at the end of each section */
+.doxle-form { display: grid; gap: 1.1rem; max-width: 34rem; }
+.doxle-field { display: grid; gap: 0.35rem; }
+.doxle-field > label { font-weight: 600; color: var(--text); }
+.doxle-field input:not([type="checkbox"]):not([type="radio"]),
+.doxle-field select,
+.doxle-field textarea {
+  width: 100%;
+  min-height: 2.9rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+}
+.doxle-field-help { margin: 0; font-size: 0.88rem; color: var(--muted); }
+.doxle-form-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; padding-top: 0.25rem; }
+.doxle-panel > h2 + .stack-list, .doxle-panel > h2 + .metric { margin-top: 1rem; }
+.doxle-panel .stack-list > .dashboard-subcard { padding: 1rem 0 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none; box-shadow: none; }
+.doxle-panel .dashboard-subcard .stat-row { display: flex; flex-wrap: wrap; gap: 0.75rem 2.5rem; margin: 0.75rem 0; }
+.doxle-panel .dashboard-subcard .stat { padding: 0; border: 0; background: none; font-weight: 600; }
+.doxle-panel .dashboard-subcard .stat strong { display: block; font-size: 0.82rem; font-weight: 400; color: var(--muted); }

@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 
 import { AppFooter } from "@/components/doxle/app-footer";
+import { PageHeader } from "@/components/doxle/page-header";
 import { SiteHeader } from "@/components/site-header";
 import { requireCurrentCustomer } from "@/packages/identity/customers";
 import { getPublicRouting } from "@/lib/request-routing";
@@ -100,27 +101,20 @@ export async function CalendarSinkManagerPage({ searchParams }: CalendarSinkMana
   return (
     <>
       <SiteHeader appMode />
-      <main className="shell dashboard calendar-sink-page">
-        <header className="calendar-sink-hero calendar-manager-hero">
-          <div>
-            <div className="eyebrow">Cadence</div>
-            <h1>Manage employee calendars</h1>
-            <p>
-              Create one private, read-only calendar feed for each employee. Square remains the
-              source of truth; employees only subscribe to the schedule you publish there.
-            </p>
-          </div>
-          <div className="calendar-status-row" aria-label="Cadence status">
-            <span className={`calendar-status ${squareReady ? "ready" : "attention"}`}>
-              <span aria-hidden="true" className="calendar-status-dot" />
-              {squareReady ? "Square connected" : "Square needs attention"}
-            </span>
-            <span className={`calendar-status ${activeFeedCount ? "ready" : "muted"}`}>
-              <span aria-hidden="true" className="calendar-status-dot" />
-              {activeFeedCount} active {activeFeedCount === 1 ? "feed" : "feeds"}
-            </span>
-          </div>
-        </header>
+      <main className="shell dashboard calendar-sink-page doxle-page">
+        <PageHeader
+          description="Each team member gets their published Square shifts in their own calendar app. Square stays the source of truth."
+          product="cadence"
+          status={{
+            label: squareReady ? "Square connected" : "Square needs attention",
+            tone: squareReady ? "good" : "attention"
+          }}
+          title="Cadence"
+        >
+          <p className="doxle-page-meta">
+            {activeFeedCount} {activeFeedCount === 1 ? "calendar" : "calendars"} live
+          </p>
+        </PageHeader>
 
         <div aria-live="polite" className="calendar-sink-messages">
           {params?.saved === "feed_created" ? (
