@@ -16,6 +16,12 @@ export type DashboardAlert = {
   readonly action?: DashboardAction;
 };
 
+// One line in the dashboard's "Needs your attention" list: what's wrong and the button that fixes it.
+export type DashboardAttentionItem = {
+  readonly message: string;
+  readonly action: DashboardAction;
+};
+
 export type DashboardCard = {
   readonly title: string;
   readonly description: string;
@@ -30,6 +36,7 @@ export type DashboardSummary = {
   // Shown in the dashboard's top figures row, after the account.
   readonly headlineStats?: readonly DashboardStat[];
   readonly alert?: DashboardAlert;
+  readonly attention?: readonly DashboardAttentionItem[];
 };
 
 export type DashboardContext = {
