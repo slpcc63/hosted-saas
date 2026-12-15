@@ -2167,3 +2167,56 @@ body:has(.doxle-header) .auth-helper a { color: var(--link); text-decoration: un
 .doxle-panel .dashboard-subcard .stat-row { display: flex; flex-wrap: wrap; gap: 0.75rem 2.5rem; margin: 0.75rem 0; }
 .doxle-panel .dashboard-subcard .stat { padding: 0; border: 0; background: none; font-weight: 600; }
 .doxle-panel .dashboard-subcard .stat strong { display: block; font-size: 0.82rem; font-weight: 400; color: var(--muted); }
+
+/* Form controls (Dec 15 fixes)
+   - Checkbox rows: the box sat alone on its own line with its words underneath, because
+     `.auth-form label` (a grid) out-ranked `.checkbox-row`. Box and words now sit side by side.
+   - Date and time fields: iPhone/iPad Safari draws its own white, empty-looking box unless the
+     native look is turned off; give them the same look and height as other fields. */
+body:has(.doxle-header) .auth-form label.checkbox-row,
+body:has(.doxle-header) label.checkbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  cursor: pointer;
+}
+body:has(.doxle-header) .checkbox-row input[type="checkbox"] {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.1rem 0 0;
+  padding: 0;
+  accent-color: var(--accent);
+}
+body:has(.doxle-header) .checkbox-row input:disabled + span { color: var(--muted); }
+body:has(.doxle-header) input[type="radio"] {
+  width: 1.1rem;
+  height: 1.1rem;
+  padding: 0;
+  accent-color: var(--accent);
+}
+body:has(.doxle-header) input[type="date"],
+body:has(.doxle-header) input[type="time"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  min-height: 3.2rem;
+  line-height: 1.2;
+  text-align: left;
+  background: var(--card);
+  color: var(--text);
+}
+body:has(.doxle-header) input[type="date"]::-webkit-date-and-time-value,
+body:has(.doxle-header) input[type="time"]::-webkit-date-and-time-value {
+  text-align: left;
+  min-height: 1.2em;
+}
+body:has(.doxle-header) input[type="date"]::-webkit-calendar-picker-indicator,
+body:has(.doxle-header) input[type="time"]::-webkit-calendar-picker-indicator {
+  opacity: 0.8;
+  cursor: pointer;
+}
+body:has(.doxle-header) select {
+  color: var(--text);
+  background-color: var(--card);
+}

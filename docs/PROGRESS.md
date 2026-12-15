@@ -1129,3 +1129,36 @@ No. No existing test edited.
 - An overlapping coworker missing from Square's team-member list shows as a raw id (e.g. "TM_…") in the
   employee's calendar title, and a blank job title shows as the job id. Recorded as today's behavior.
 - Fallback reply-to is still support@slpcc63.com (gap G3 in claude/cadence/cadence-audit-2026-12-09.md).
+
+## Report: App UX fix — checkboxes and date/time fields (owner reported Dec 15)
+
+### 1. What changed, in everyday words
+Tick boxes on the Sentinel pages showed as a lone box on one line with their words on the next, so they looked like unlabelled controls; now the box and its words sit side by side. Date and time fields get the same look and height as the other fields, including on iPhone and iPad Safari, which otherwise draws its own white, empty-looking box. The sample missed clock-out form now starts with today's date filled in.
+
+### 2. Could a customer notice anything?
+Yes, those controls look right. Nothing else changes.
+
+### 3. Files
+- Edited: app/globals.css (form control styles, only on pages with the Doxle header), app/app/time-card-manager/page.tsx (sample shift date defaults to today).
+
+### 4. Protected files or tests touched?
+No.
+
+### 5. Command output
+```
+node scripts/check-boundaries.mjs          -> PASS
+npx depcruise ... packages                 -> ✔ no dependency violations found (39 modules, 34 dependencies cruised)
+bash scripts/check-test-weakening.sh origin/integration/v1 -> PASS: no check-weakening patterns added.
+npm run typecheck                          -> ✓ Route types generated successfully
+npm test                                   -> pass 138 fail 0
+```
+Also checked every app page for form fields with no label (script listing inputs with no label): none found.
+
+### 6. NOT VERIFIED
+- Safari (iPhone, iPad, Mac) not tested: this sandbox can only run Chrome. The date-field fix is the standard one for Safari's white date box; please check on your device after merge.
+
+### 7. Risks and surprises
+The real problem Shannon raised is page layout and flow; that redesign is planned separately (claude/app-ux/app-redesign-plan.md) and waits for his approval.
+
+### 8. Stop-and-ask items raised
+None.
