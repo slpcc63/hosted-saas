@@ -9,6 +9,7 @@ import {
 } from "@/app/app/actions";
 import { ConfirmFormSubmit } from "@/components/confirm-form-submit";
 import { AppFooter } from "@/components/doxle/app-footer";
+import { PageHeader } from "@/components/doxle/page-header";
 import { SiteHeader } from "@/components/site-header";
 import { requireCurrentCustomer } from "@/packages/identity/customers";
 import { getPublicRouting } from "@/lib/request-routing";
@@ -114,15 +115,13 @@ export default async function ManagerResponsesPage({
   return (
     <>
       <SiteHeader appMode />
-      <main className="shell dashboard">
-        <div className="eyebrow">Sentinel</div>
-        <div className="section-heading">
-          <div>
-            <h1>Employee confirmations</h1>
-            <p>Manage employee contacts, send requests, and review email, form, and text responses.</p>
-          </div>
-          <a className="pill" href={timeCardPath}>Back to Sentinel settings</a>
-        </div>
+      <main className="shell dashboard doxle-page">
+        <PageHeader
+          actions={<a className="pill" href={timeCardPath}>Sentinel settings</a>}
+          description="Review your team's answers, send requests and manage employee contacts."
+          product="sentinel"
+          title="Sentinel inbox"
+        />
 
         {query?.saved === "employees_synced" ? (
           <p className="form-success">Synced {query.count ?? "0"} active Square employees.</p>

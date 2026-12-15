@@ -1,9 +1,11 @@
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { AccountMenu } from "@/components/doxle/account-menu";
 import { AppNavLink } from "@/components/doxle/app-nav-link";
 import doxleD from "@/components/doxle/doxle-d-128.png";
 import { ResponsiveNavMenu } from "@/components/responsive-nav-menu";
 import { doxleSiteUrl } from "@/lib/doxle-brand";
 import { getServerSession } from "@/packages/identity/auth/server";
+import { getCustomerByUserId } from "@/packages/identity/customers";
 import { isAdmin } from "@/packages/identity/authorization";
 import { getPublicRouting } from "@/lib/request-routing";
 
@@ -26,9 +28,28 @@ async function DoxleAppHeader() {
   const routing = await getPublicRouting();
   const session = await getServerSession();
   const admin = session?.user ? await isAdmin(session.user.id) : false;
+  const customer = session?.user ? await getCustomerByUserId(session.user.id) : null;
   const appPath = (path: string) => (routing.appHost ? path : `/app${path}`);
   // The test-access page exists only outside production (it returns 404 there).
   const showTestAccess = admin && process.env.VERCEL_ENV !== "production";
+  const accountLabel =
+    customer?.companyName?.trim() || session?.user?.name?.trim() || session?.user?.email?.split("@")[0] || "Account";
+
+  // Account, billing and admin pages live in the account menu, so the main bar only holds the products.
+  const accountLinks = (
+    <>
+      <AppNavLink href={appPath("/account")}>Account</AppNavLink>
+      <AppNavLink href={appPath("/subscriptions")}>Subscriptions</AppNavLink>
+      {admin ? (
+        <>
+          <span className="doxle-menu-label">Admin</span>
+          <AppNavLink href={appPath("/admin/products")}>Products</AppNavLink>
+          {showTestAccess ? <AppNavLink href={appPath("/admin/test-access")}>Test access</AppNavLink> : null}
+        </>
+      ) : null}
+      <SignOutButton />
+    </>
+  );
 
   return (
     <header className="site-header doxle-header">
@@ -38,21 +59,21 @@ async function DoxleAppHeader() {
           Doxle
         </a>
         {session?.user ? (
-          <ResponsiveNavMenu>
-            <AppNavLink href={routing.dashboardPath}>Dashboard</AppNavLink>
-            <AppNavLink href={appPath("/calendar-sink")}>Cadence</AppNavLink>
-            <AppNavLink href={appPath("/time-card-manager")}>Sentinel</AppNavLink>
-            <AppNavLink href={appPath("/subscriptions")}>Subscriptions</AppNavLink>
-            <AppNavLink href={appPath("/account")}>Account</AppNavLink>
-            {admin ? (
-              <span className="doxle-admin-links">
-                <span className="doxle-admin-label">Admin</span>
-                <AppNavLink href={appPath("/admin/products")}>Products</AppNavLink>
-                {showTestAccess ? <AppNavLink href={appPath("/admin/test-access")}>Test access</AppNavLink> : null}
-              </span>
-            ) : null}
-            <SignOutButton />
-          </ResponsiveNavMenu>
+          <>
+            <ResponsiveNavMenu>
+              <AppNavLink href={routing.dashboardPath}>Dashboard</AppNavLink>
+              <AppNavLink href={appPath("/calendar-sink")}>Cadence</AppNavLink>
+              <AppNavLink href={appPath("/time-card-manager")}>Sentinel</AppNavLink>
+              {/* Phones: the account links sit at the bottom of the one Menu. */}
+              <div className="doxle-menu-account">
+                <span className="doxle-menu-label">{accountLabel}</span>
+                {accountLinks}
+              </div>
+            </ResponsiveNavMenu>
+            <AccountMenu initials={initialsFor(accountLabel)} label={accountLabel}>
+              {accountLinks}
+            </AccountMenu>
+          </>
         ) : (
           <a className="doxle-header-link" href={doxleSiteUrl}>
             Back to doxleapps.com
@@ -61,6 +82,12 @@ async function DoxleAppHeader() {
       </nav>
     </header>
   );
+}
+
+function initialsFor(label: string) {
+  const words = label.replace(/[^\p{L}\p{N}\s]/gu, " ").trim().split(/\s+/).filter(Boolean);
+  const letters = words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? "D").slice(0, 2);
+  return letters.toUpperCase();
 }
 
 // Unchanged pre-Doxle header for the employee time-card pages (approved Twilio campaign).
