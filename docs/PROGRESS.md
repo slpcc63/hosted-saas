@@ -910,3 +910,46 @@ Behavior change and test edits: owner decision pending.
 
 ### 9. Next
 Missed clock-out alert email still contains developer wording (asked the owner separately).
+
+## Report: App UX step 1 — Doxle shell (owner request Dec 12, not a PLAN.md item)
+
+### 1. What changed, in everyday words
+The signed-in app now looks like Doxle: Doxle logo and colours (same as www.doxleapps.com), light or dark to match your device, a short header (Dashboard, Cadence, Sentinel, Subscriptions, Account, plus an Admin group only you see) and a footer. The sign-in page lost its developer notes and now opens on "Sign in". Browser tabs read "Dashboard · Doxle" and so on.
+
+### 2. Could a customer notice anything?
+Yes: new look, header, footer and sign-in wording. No page address, button action, email, text message or billing changed. The pages tied to the approved Twilio campaign (/privacy, /terms, /time-card-manager/sms-consent on the app, and the employee /time-card-response and /time-card-digest pages) keep their current header and look; the employee pages only get the Doxle tab title and icon.
+
+### 3. Files
+- Created: app/app/layout.tsx (tab titles, icon, noindex), components/doxle/app-footer.tsx, components/doxle/app-nav-link.tsx, lib/doxle-brand.ts, Doxle logo/favicon/product icons copied from the marketing branch (product icons are for step 2).
+- Edited: components/site-header.tsx (new Doxle header; old headers kept unchanged for campaign pages), app/globals.css (Doxle theme added at the end, applied only where the Doxle header is), app/app/sign-in/page.tsx (customer copy), components/auth/auth-form.tsx (opens on Sign in, new placeholder and helper text; no sign-in logic changed), dashboard/account/subscriptions/admin/reset-password pages (footer + tab title only), time-card-response and time-card-digest pages (one word: keep the old header).
+- Moved / Deleted: none.
+
+### 4. Protected files or tests touched?
+No. Note for AGENTS.md §5: components/auth/auth-form.tsx is in the auth area; only its default tab, button order and wording changed. OWNER APPROVAL: pending (merging this PR is the approval).
+
+### 5. Command output
+```
+node scripts/check-boundaries.mjs          -> PASS
+npx depcruise ... packages                 -> ✔ no dependency violations found (39 modules, 34 dependencies cruised)
+bash scripts/check-test-weakening.sh origin/integration/v1 -> PASS: no check-weakening patterns added.
+npm run typecheck                          -> ✓ Route types generated successfully, tsc exit 0
+npm test                                   -> 18 suites, pass 134 fail 0
+bash scripts/check-isolation.sh sentinel   -> SKIPPED: apps/sentinel does not exist yet.
+```
+Test count before → after: 134 → 134.
+
+### 6. NOT VERIFIED
+- Not seen on QA yet (needs merge). Checked on a local copy with an empty database: sign-in, dashboard, Sentinel, Cadence, account pages, desktop and phone, light and dark (screenshots in project files claude/app-ux/screens/after-step1-*).
+- `next build` not run locally.
+- Google sign-in button not shown locally (no Google keys); its markup is unchanged.
+- Older browsers without CSS `:has()` (Safari < 15.4, Firefox < 121) keep the old colours; layout still works.
+
+### 7. Risks and surprises
+- Cadence has no card on the dashboard at all (only Sentinel has a dashboard provider). Step 2.
+- Product pages (Cadence, Sentinel) still show old names and internal notes in their content; header/colours already change. Step 3.
+
+### 8. Stop-and-ask items raised
+Auth-form wording (above).
+
+### 9. Next
+Step 2: dashboard cards for Cadence and Sentinel.
