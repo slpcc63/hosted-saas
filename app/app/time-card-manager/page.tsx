@@ -414,7 +414,7 @@ export default async function TimeCardManagerPage({
                       </label>
                       <label className="field">
                         <span>Shift date</span>
-                        <input name="shiftDate" type="date" />
+                        <input defaultValue={new Date().toISOString().slice(0, 10)} name="shiftDate" type="date" />
                       </label>
                       <label className="field">
                         <span>Clock-in time</span>
