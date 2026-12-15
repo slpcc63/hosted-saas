@@ -1958,3 +1958,9 @@ body:has(.doxle-header) .pill-button:not(.pill):not(.auth-toggle-button) {
   text-underline-offset: 3px;
 }
 .doxle-auth-card h1 { margin-bottom: 0.5rem; }
+
+/* Account and Subscriptions (App UX step 4) */
+body:has(.doxle-header) .dashboard-card p a,
+body:has(.doxle-header) .auth-helper a { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
+.doxle-account-id { font-size: 0.8rem; overflow-wrap: anywhere; color: var(--muted); }
+.doxle-price { text-transform: none; }

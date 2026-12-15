@@ -4,6 +4,7 @@ import { SiteHeader } from "@/components/site-header";
 import { saveCustomerProfileAction } from "@/app/app/actions";
 import { requireCurrentCustomer } from "@/packages/identity/customers";
 import { getPublicRouting } from "@/lib/request-routing";
+import { doxleSupportEmail, doxleSupportHref } from "@/lib/doxle-brand";
 
 export const metadata: Metadata = { title: "Account" };
 
@@ -24,23 +25,17 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
     <>
       <SiteHeader appMode />
       <main className="shell dashboard">
-        <div className="eyebrow">Account Settings</div>
         <div className="dashboard-grid">
           <section className="dashboard-card">
-            <h1>Profile and account details</h1>
-            <p>
-              This is the first editable customer settings screen tied to the
-              new account model. It gives you a simple place to store the
-              identity details that future billing, subscriptions, and support
-              screens will reuse.
-            </p>
+            <h1>Account</h1>
+            <p>Your business and contact details for your Doxle account.</p>
             {params?.saved === "profile" ? (
-              <p className="form-success">Profile saved successfully.</p>
+              <p className="form-success">Saved.</p>
             ) : null}
             <form action={saveCustomerProfileAction} className="auth-form">
               <input name="redirectTo" type="hidden" value={redirectTo} />
               <label>
-                Company name
+                Business name
                 <input defaultValue={customer.companyName ?? ""} name="companyName" type="text" />
               </label>
               <label>
@@ -56,27 +51,27 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
                 <input defaultValue={customer.phone ?? ""} name="phone" type="tel" />
               </label>
               <button className="pill primary pill-button" type="submit">
-                Save profile
+                Save
               </button>
             </form>
           </section>
 
           <aside className="dashboard-card">
-            <h2>Account status</h2>
+            <h2>Sign-in and support</h2>
+            <p>
+              You sign in with {customer.email}. To change that email, or for any other
+              help, write to <a href={doxleSupportHref}>{doxleSupportEmail}</a>.
+            </p>
             <div className="stat-row compact">
               <div className="stat">
-                <strong>Status</strong>
-                {customer.status}
+                <strong>Account status</strong>
+                {customer.status ? customer.status[0].toUpperCase() + customer.status.slice(1) : ""}
               </div>
               <div className="stat">
-                <strong>Customer ID</strong>
-                {customer.id}
+                <strong>Account ID (for support)</strong>
+                <span className="doxle-account-id">{customer.id}</span>
               </div>
             </div>
-            <ul className="checklist compact-list">
-              <li>Next step here: billing profile and payment methods.</li>
-              <li>Later step: notification preferences and support settings.</li>
-            </ul>
           </aside>
         </div>
       </main>
