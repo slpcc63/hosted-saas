@@ -1218,3 +1218,30 @@ Not on QA. Local copy only (plan active, Square not connected, 4 of 5 people wit
 
 ### 6. Next
 PR 4: Cadence team table.
+
+## 2026-12-15: App redesign PR 4 of 5: Cadence team table (App UX lane)
+
+### 1. What changed (plain language)
+The Cadence page is now one team list instead of a long stack of boxes. Each person gets a row with a status (Live, Email failed, Needs email, Link not sent, Paused, No calendar) and the one action that fits: Copy link, Resend email, Resume, or Create and email. Everything else (setup page, Apple Calendar, pause, replace link, delete, ICS address) sits under "More". Up top: one "Add calendars" button, a yellow note only when something needs you, and counts (live, no calendar yet, paused). "Add calendars for everyone at once" and "Square connection / Disconnect" are below the list. The "Email distribution is available" box and the empty "step 1 / step 2" cards are gone.
+
+### 2. Could a customer notice? Yes, the Cadence manager page. Every button posts to the same action with the same fields as before. The per-person "Create" button sends distributionMode=email if Square has their email, otherwise manual (the old form let you choose; the bulk form still does). No email, feed, Square or data behavior changed. Employee subscribe pages untouched.
+
+### 3. Files
+New: app/app/calendar-sink/cadence-view.tsx. Changed: app/app/calendar-sink/manager-page.tsx (loads data, renders the view), app/globals.css. No tests edited. Stacked on PR 47.
+
+### 4. Checks
+```
+node scripts/check-boundaries.mjs          -> PASS
+npx depcruise ... packages                 -> no dependency violations found (39 modules, 34 dependencies cruised)
+bash scripts/check-test-weakening.sh       -> PASS: no check-weakening patterns added.
+npm run typecheck                          -> ✓ (no errors)
+npm test                                   -> pass 146 fail 0
+bash scripts/check-isolation.sh sentinel   -> SKIPPED: apps/sentinel does not exist yet.
+```
+
+### 5. NOT VERIFIED
+- Square isn't connected locally, so the connected screenshots come from a throwaway local page that feeds made-up people into the same view (not committed). The real page was checked in its "not connected" state only.
+- No button was clicked through against Square. Not on QA. Safari not checked.
+
+### 6. Next
+PR 5: Dashboard "Needs your attention".
