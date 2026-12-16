@@ -9,6 +9,7 @@ import { getPublicRouting } from "@/lib/request-routing";
 import { ensureSeedCatalog } from "@/lib/seed";
 import type { DashboardAction } from "@/packages/runtime-kit/dashboard";
 import { dashboardProviders } from "./providers";
+import "./dashboard.css";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -51,6 +52,11 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     dashboardProviders.map((provider) => provider({ customerId: customer.id, appPath }))
   );
 
+  // Most urgent first: anything with a primary button (e.g. answers to review) leads.
+  const attention = summaries
+    .flatMap((summary) => summary.attention ?? [])
+    .sort((left, right) => Number(Boolean(right.action.primary)) - Number(Boolean(left.action.primary)));
+
   return (
     <>
       <SiteHeader appMode />
@@ -78,6 +84,23 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
             </div>
           ) : null
         )}
+
+        <section aria-labelledby="attention-heading" className="doxle-dashboard-section">
+          <h2 id="attention-heading">Needs your attention</h2>
+          {attention.length ? (
+            <ul className="doxle-attention-list">
+              {attention.map((item) => (
+                <li key={`${item.message}-${item.action.href}`}>
+                  <span aria-hidden="true" className="doxle-attention-dot" />
+                  <span className="doxle-attention-text">{item.message}</span>
+                  <ActionLink action={item.action} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="doxle-attention-clear">You&apos;re all caught up. Nothing needs you right now.</p>
+          )}
+        </section>
 
         <section aria-labelledby="extensions-heading" className="doxle-dashboard-section">
           <h2 id="extensions-heading">Your Square extensions</h2>

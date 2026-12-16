@@ -1,0 +1,36 @@
+/* Dashboard "Needs your attention" list (App redesign PR 5). Own file so it doesn't collide with other PRs. */
+.doxle-attention-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.doxle-attention-list li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.9rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+.doxle-attention-list li:last-child { border-bottom: 0; }
+.doxle-attention-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--warning); }
+.doxle-attention-text { line-height: 1.45; }
+.doxle-attention-list .pill { min-height: 40px; padding: 0.4rem 1rem; white-space: nowrap; }
+.doxle-attention-clear {
+  margin: 0;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--muted);
+}
+@media (max-width: 560px) {
+  .doxle-attention-list li { grid-template-columns: auto 1fr; }
+  .doxle-attention-list .pill { grid-column: 2; justify-self: start; }
+}
