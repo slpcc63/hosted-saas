@@ -12,6 +12,10 @@ export async function resolve(specifier, context, nextResolve) {
   if (specifier === "server-only") {
     return { url: "data:text/javascript,export {};", shortCircuit: true };
   }
+  // Next's package has no "exports" map, so ESM needs the file name.
+  if (specifier === "next/server") {
+    return nextResolve("next/server.js", context);
+  }
   if (specifier.startsWith("@/")) {
     const base = path.join(root, specifier.slice(2));
     for (const suffix of candidates) {
