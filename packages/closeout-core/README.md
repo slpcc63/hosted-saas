@@ -12,6 +12,11 @@ Rules this package follows (docs/ARCHITECTURE.md):
 - No imports from other extensions or the hub.
 - Tables live in `db/migrations` (`handoff_*`), never created at runtime.
 
-Step 1 (this folder's first version): the model, shift setup checks, picking a shift from a
-clock-in time, and which items apply on a given day. Screens, the object system and the
-register count form come in later steps.
+- Step 1: the model, shift setup checks, picking a shift from a clock-in time, which items
+  apply on a given day.
+- Step 2: `setup-store.ts` (reading and changing a business's shifts, parts and items; every
+  statement scoped by customer_id) and `example-checklist.ts` (coffee-shop starting example).
+  Screens: `app/app/handoff/setup`, shown only outside production (`app/app/handoff/preview.ts`).
+  Database test: `HANDOFF_TEST_DATABASE_URL=… npm run test:handoff-setup-db` (local throwaway database only).
+
+Later steps: staff checklist, the object system and register count form, manager view, clock-out levels.

@@ -3,6 +3,9 @@ import test from "node:test";
 
 import {
   checkShiftSetup,
+  coffeeShopExample,
+  describeTime,
+  describeWeekdays,
   isChecklistFinished,
   isWithinShift,
   itemsToCheck,
@@ -88,4 +91,29 @@ test("the checklist is finished when every item is done or left with a note", ()
   assert.equal(isChecklistFinished(new Map([["a", { status: "done" }], ["b", { status: "not_done", note: "  " }]]), required), false);
   assert.equal(isChecklistFinished(new Map([["a", { status: "done" }], ["b", { status: "open" }]]), required), false);
   assert.equal(isChecklistFinished(new Map([["a", { status: "done" }]]), required), false);
+});
+
+test("days and times read naturally", () => {
+  assert.equal(describeWeekdays(null), "Every day");
+  assert.equal(describeWeekdays([4]), "Thu");
+  assert.equal(describeWeekdays([5, 1, 3]), "Mon, Wed, Fri");
+  assert.equal(describeWeekdays([0, 1, 2, 3, 4, 5, 6]), "Every day");
+  assert.equal(describeTime("00:05"), "12:05 AM");
+  assert.equal(describeTime("12:00"), "12:00 PM");
+  assert.equal(describeTime("17:30"), "5:30 PM");
+});
+
+test("the coffee-shop example is a valid single shift", () => {
+  assert.deepEqual(checkShiftSetup([{ id: "x", position: 1, ...coffeeShopExample }]), []);
+  const items = coffeeShopExample.sections.flatMap((section) => section.items);
+  assert.equal(items.length, 86);
+  assert.ok(items.every((item) => item.title.trim() && (item.weekdays === null || item.weekdays.every((d) => d >= 0 && d <= 6))));
+  assert.ok(coffeeShopExample.sections.every((section) => section.opensAt === null || /^\d\d:\d\d$/.test(section.opensAt)));
+});
+
+test("Handoff pages exist only outside production", async () => {
+  const { isHandoffPreviewEnabled } = await import("../app/app/handoff/preview.ts");
+  assert.equal(isHandoffPreviewEnabled({ VERCEL_ENV: "production" }), false);
+  assert.equal(isHandoffPreviewEnabled({ VERCEL_ENV: "preview" }), true);
+  assert.equal(isHandoffPreviewEnabled({}), true);
 });

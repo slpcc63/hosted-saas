@@ -43,7 +43,8 @@
     "test:time-card-date-column": "node --no-warnings --experimental-strip-types --test tests/time-card-date-column.test.mts",
     "test:migration-runner-db": "node --no-warnings --experimental-strip-types --test tests/migration-runner.integration.mts",
     "db:migrate": "node scripts/migrate.mjs",
-    "test:handoff-core": "node --no-warnings --experimental-strip-types --test tests/handoff-core.test.mts"
+    "test:handoff-core": "node --no-warnings --experimental-strip-types --test tests/handoff-core.test.mts",
+    "test:handoff-setup-db": "node --no-warnings --experimental-strip-types --test --test-concurrency=1 tests/handoff-setup.integration.mts"
   },
   "dependencies": {
     "@types/pg": "^8.20.0",
