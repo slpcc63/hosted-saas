@@ -58,6 +58,7 @@ land. Final state: zero skipped, zero ALLOWED.
 
 ## Phase 5 — Outline only (do not start without owner sign-off)
 Closing checklist: import with `git subtree add`, move to shared packages, decide customer↔organization ownership, one Next version, one migration tool, rebuild its run workflow on the new structure.
+_2026-12-17: owner sign-off given for Handoff (internal id `closeout`). Owner-approved plan (project file `claude/handoff/handoff-plan-v1.md`) replaces the subtree import with a fresh build on the shared structure (the old prototype's ideas are reused, not its code); a business = `customer_id`, like the other extensions. Seven steps, one PR each. Step 1 (branch `claude/handoff/step1-foundation`): `packages/closeout-core` (model, shift rules) + migration 0004 (`handoff_*` tables, not applied anywhere yet)._
 
 ## Done means
 `check-boundaries` (no ALLOWED, no skipped), `depcruise`, `check-isolation` for each existing extension, `typecheck`, `npm test` all pass in CI on a clean clone, and a fresh QA click-through matches the Phase 0.2 notes.

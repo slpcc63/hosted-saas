@@ -48,3 +48,12 @@ Tested locally (Dec 3) on a copy of production's structure with sample rows:
 
 Production procedure (each run approved by the owner), at the moment the new code goes live:
 fresh `snapshot` and compare → `baseline` (records 0001 only) → `apply` (runs 0002).
+
+## 0004_handoff_foundation.sql
+
+Handoff (internal id `closeout`), build step 1: six new, empty `handoff_*` tables (settings, up to three
+shifts per business, sections, items, runs, run items). Nothing in the app reads or writes them yet, and no
+existing table is touched. Tested locally (Dec 17) on an empty PostgreSQL 16 database: 0001–0004 applied
+in order, and the table rules refused a fourth shift, a repeated shift slot, a weekday outside 0–6, an
+object on a guidance item, "couldn't get to it" without a note, an unknown clock-out level, and deleting
+a checklist item that a past run still uses.
