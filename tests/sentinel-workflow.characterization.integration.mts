@@ -414,20 +414,24 @@ test("inbound text: STOP, START, HELP, duplicates and unknown senders", { skip }
   assert.deepEqual(await workflow.processInboundTimeCardSms({ ...base, body: "A", from: "+15555550111", messageSid: "SM_in_4" }), { kind: "not_opted_in" });
   assert.deepEqual(await workflow.processInboundTimeCardSms({ ...base, body: "A", from: "not a phone", messageSid: "SM_in_5" }), { kind: "invalid_response" });
   assert.deepEqual(await workflow.processInboundTimeCardSms({ ...base, body: "what?", from: "+15555550100", messageSid: "SM_in_6" }), { kind: "invalid_response" });
-  // Recorded as-is: an opted-in employee's valid reply to a weekly (non-missing-punch)
-  // request is not matched, because text replies only apply to missing-punch requests.
+  // A valid reply with nothing open is not matched.
+  assert.deepEqual(await workflow.processInboundTimeCardSms({ ...base, body: "A", from: "+15555550100", messageSid: "SM_in_7" }), { kind: "no_open_request" });
+  assert.equal(emails().filter((mail) => mail.to[0] === "manager@example.test").length, 0, "manager is not emailed for these");
+  // Owner decision 2026-12-22 (fix gap 1): a reply to the weekly confirmation text is now
+  // accepted for manager review. Before, text replies only applied to missing-punch requests.
   await workflow.createAndSendTimeCardConfirmationRequest({
     customerId: ids.customer, employeeId: ids.employee, periodStart: "2026-11-30", periodEnd: "2026-12-06"
   });
-  assert.deepEqual(await workflow.processInboundTimeCardSms({ ...base, body: "A", from: "+15555550100", messageSid: "SM_in_7" }), { kind: "no_open_request" });
+  assert.deepEqual(await workflow.processInboundTimeCardSms({ ...base, body: "A", from: "+15555550100", messageSid: "SM_in_8" }), { kind: "accepted" });
 
   const results = (await db.query(
     `select twilio_message_sid, processing_result from public.time_card_sms_messages where direction = 'inbound' order by twilio_message_sid`
   )).rows.map((row) => `${row.twilio_message_sid}:${row.processing_result}`);
   assert.deepEqual(results, [
-    "SM_in_1:stop", "SM_in_2:start", "SM_in_3:help", "SM_in_4:not_opted_in", "SM_in_6:invalid_response", "SM_in_7:no_open_request"
+    "SM_in_1:stop", "SM_in_2:start", "SM_in_3:help", "SM_in_4:not_opted_in", "SM_in_6:invalid_response", "SM_in_7:no_open_request",
+    "SM_in_8:accepted"
   ]);
-  assert.equal(emails().filter((mail) => mail.to[0] === "manager@example.test").length, 0, "manager is not emailed for these");
+  assert.equal(emails().filter((mail) => mail.to[0] === "manager@example.test").length, 1, "manager is emailed once, for the accepted reply");
 });
 
 test("delivery status callback updates the stored text", { skip }, async () => {
