@@ -475,19 +475,17 @@ test("incoming route: STOP, START and HELP answer with empty TwiML so Twilio's o
   assert.equal(await contactConsent(), "opted_in");
 });
 
-test("incoming route: GAP: OPTOUT and REVOKE are not treated as STOP by the app", { skip }, async () => {
+test("incoming route: OPTOUT and REVOKE opt out, like Twilio does", { skip }, async () => {
   // Twilio has treated OPTOUT and REVOKE as opt-out words since May 13, 2025, and our
-  // campaign lists them. Twilio blocks further texts to the number, but OptOutType is only
-  // sent with Advanced Opt-Out (our campaign uses Twilio's defaults), so the app keeps the
-  // employee "opted_in" and answers with the A/B instructions.
+  // campaign lists them. OptOutType is only sent with Advanced Opt-Out (our campaign uses
+  // Twilio's defaults), so the app must recognize the words itself. Fixed Dec 2026.
   await seed();
-  for (const word of ["OPTOUT", "REVOKE"]) {
+  for (const word of ["OPTOUT", "REVOKE", "optout", " Revoke "]) {
     const response = await smsRoute.POST(twilioPost(SMS_URL, inbound(word)) as never);
-    assert.equal(await contactConsent(), "opted_in", word);
-    assert.equal(
-      await twimlMessage(response),
-      "SLPCC63 Time Card Manager: Reply A if you did not work, or B + 9am - 5pm if you worked. Reply STOP to opt out."
-    );
+    assert.equal(await contactConsent(), "opted_out", word);
+    assert.equal(await twimlMessage(response), null, `${word}: Twilio's own opt-out reply is the only answer`);
+    await smsRoute.POST(twilioPost(SMS_URL, inbound("START")) as never);
+    assert.equal(await contactConsent(), "opted_in", `START after ${word}`);
   }
 });
 
@@ -539,18 +537,67 @@ test("incoming route: bad replies, unknown numbers and special characters", { sk
   assert.equal(response.status, 200, "a non-US number gets a reply, not an error");
 });
 
-test("incoming route: GAP: replying A/B to the weekly confirmation text finds no open request", { skip }, async () => {
-  // The weekly confirmation text says "Reply A ... or B + 9am - 5pm", but the incoming
-  // handler only looks at missing-punch requests (request_kind = 'missing_punch').
+test("incoming route: replying A or B to the weekly confirmation text is accepted for manager review", { skip }, async () => {
+  // The weekly confirmation text says "Reply A ... or B + 9am - 5pm". Before Dec 2026 the
+  // incoming handler only looked at missing-punch requests, so these replies were refused.
+  for (const [reply, code, timeIn, timeOut] of [["A", "a", null, null], ["B + 9am - 5pm", "b", "09:00", "17:00"]] as const) {
+    await seed();
+    await workflow.createAndSendTimeCardConfirmationRequest(weekly);
+    sent.length = 0;
+    const response = await smsRoute.POST(twilioPost(SMS_URL, inbound(reply)) as never);
+    assert.equal(await twimlMessage(response), "SLPCC63 Time Card Manager: Response received. Your manager will review it.", reply);
+    const request = (await db.query(
+      `select status, response_code, reported_shift_date, reported_time_in, reported_time_out, response_note
+       from public.time_card_confirmation_requests`
+    )).rows[0];
+    // A weekly request covers a whole period, so a text gives no shift date: the manager
+    // sets it when approving, as for any worked response. Nothing is approved automatically.
+    assert.equal(request.status, "responded", reply);
+    assert.equal(request.response_code, code, reply);
+    assert.equal(request.reported_shift_date, null, reply);
+    assert.equal(request.reported_time_in === null ? null : String(request.reported_time_in).slice(0, 5), timeIn, reply);
+    assert.equal(request.reported_time_out === null ? null : String(request.reported_time_out).slice(0, 5), timeOut, reply);
+    assert.equal(request.response_note, "Submitted by SMS");
+    assert.deepEqual(emails().map((mail) => mail.subject), ["Corner Cafe: Sam Rivera submitted a time confirmation by text"], reply);
+    assert.ok((await auditTypes()).some((row) => row.event_type === "employee_responded_sms"), reply);
+    const stored = (await db.query(`select processing_result, request_id is not null as linked from public.time_card_sms_messages where direction = 'inbound'`)).rows[0];
+    assert.deepEqual(stored, { processing_result: "accepted", linked: true }, reply);
+
+    const requestId = String((await db.query(`select id from public.time_card_confirmation_requests`)).rows[0].id);
+    const review = { customerId: ids.customer, decision: "approved" as const, managerNote: "", requestId, reviewerUserId: "user-1", timeIn: "9:00am", timeOut: "5:00pm" };
+    if (code === "b") {
+      // The manager's review form has a shift-date field; approving needs it filled in.
+      await assert.rejects(workflow.reviewTimeCardConfirmationRequest({ ...review, shiftDate: "" }), /Valid approved shift details are required/);
+    }
+    await workflow.reviewTimeCardConfirmationRequest({ ...review, shiftDate: "2026-12-01" });
+    assert.equal((await db.query(`select status from public.time_card_confirmation_requests`)).rows[0].status, "approved", reply);
+
+    // A second reply finds nothing open.
+    const again = await smsRoute.POST(twilioPost(SMS_URL, inbound("A")) as never);
+    assert.equal(await twimlMessage(again), "SLPCC63 Time Card Manager: No open time confirmation was found for this number.");
+  }
+});
+
+test("incoming route: a missing-punch request is still answered first when a weekly one is also open", { skip }, async () => {
   await seed();
   await workflow.createAndSendTimeCardConfirmationRequest(weekly);
+  await detectMissingPunch();
+  await smsRoute.POST(twilioPost(SMS_URL, inbound("B + 8:05am - 11:00am")) as never);
+  const rows = (await db.query(`select request_kind, status from public.time_card_confirmation_requests order by request_kind`)).rows;
+  assert.deepEqual(rows, [{ request_kind: "legacy_period", status: "pending" }, { request_kind: "missing_punch", status: "responded" }]);
+});
+
+test("incoming route: two open weekly requests ask for the secure link instead of guessing", { skip }, async () => {
+  await seed();
+  await workflow.createAndSendTimeCardConfirmationRequest(weekly);
+  await workflow.createAndSendTimeCardConfirmationRequest({ ...weekly, periodStart: "2026-12-07", periodEnd: "2026-12-13" });
   const response = await smsRoute.POST(twilioPost(SMS_URL, inbound("A")) as never);
   assert.equal(
     await twimlMessage(response),
-    "SLPCC63 Time Card Manager: No open time confirmation was found for this number."
+    "SLPCC63 Time Card Manager: More than one punch needs attention. Please use the secure link in your latest message."
   );
-  const request = (await db.query(`select status from public.time_card_confirmation_requests`)).rows[0];
-  assert.equal(request.status, "pending");
+  const statuses = (await db.query(`select status from public.time_card_confirmation_requests`)).rows.map((row) => row.status);
+  assert.deepEqual(statuses, ["pending", "pending"]);
 });
 
 // ---- 4. delivery status route -----------------------------------------------------
