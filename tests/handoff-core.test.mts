@@ -3,6 +3,8 @@ import test from "node:test";
 
 import {
   checkShiftSetup,
+  currentSectionId,
+  weekdayOf,
   coffeeShopExample,
   describeTime,
   describeWeekdays,
@@ -116,4 +118,25 @@ test("Handoff pages exist only outside production", async () => {
   assert.equal(isHandoffPreviewEnabled({ VERCEL_ENV: "production" }), false);
   assert.equal(isHandoffPreviewEnabled({ VERCEL_ENV: "preview" }), true);
   assert.equal(isHandoffPreviewEnabled({}), true);
+});
+
+test("the current part of the shift is the last one whose start time has passed", () => {
+  const sections = [
+    { sectionId: "any", opensAt: null },
+    { sectionId: "pre", opensAt: "18:00" },
+    { sectionId: "final", opensAt: "21:00" }
+  ];
+  assert.equal(currentSectionId(sections, "17:00", "15:00"), null);
+  assert.equal(currentSectionId(sections, "18:00", "15:00"), "pre");
+  assert.equal(currentSectionId(sections, "21:30", "15:00"), "final");
+  // Overnight shift 22:00–06:00: 02:00 is after the 23:00 part and before the 03:00 part.
+  const overnight = [{ sectionId: "late", opensAt: "23:00" }, { sectionId: "early", opensAt: "03:00" }];
+  assert.equal(currentSectionId(overnight, "02:00", "22:00"), "late");
+  assert.equal(currentSectionId(overnight, "04:00", "22:00"), "early");
+});
+
+test("weekday comes from the business date", () => {
+  assert.equal(weekdayOf("2026-12-17"), 4); // Thursday
+  assert.equal(weekdayOf("2026-12-20"), 0); // Sunday
+  assert.throws(() => weekdayOf("12/17/2026"), /doesn't look right/);
 });

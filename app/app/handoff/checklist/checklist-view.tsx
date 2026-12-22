@@ -1,0 +1,166 @@
+import {
+  currentSectionId,
+  describeTime,
+  runProgress,
+  type NoteForNextPerson,
+  type Run,
+  type RunItem
+} from "@/packages/closeout-core";
+
+import { describeDate } from "../local-time";
+import { setItemStatusAction, switchShiftAction } from "./actions";
+
+type ChecklistViewProps = {
+  appHost: boolean;
+  error: string | null;
+  matched: "nearest" | null;
+  notes: NoteForNextPerson[];
+  now: string;
+  otherShifts: { id: string; name: string }[];
+  run: Run;
+  shiftHours: { startsAt: string; endsAt: string } | null;
+};
+
+function timeAgo(iso: string) {
+  const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (minutes < 60) return `${minutes || 1} min ago`;
+  const hours = Math.round(minutes / 60);
+  return `${hours} hr${hours === 1 ? "" : "s"} ago`;
+}
+
+function ItemRow({ item, runId, appHost }: { item: RunItem; runId: string; appHost: boolean }) {
+  const hidden = (
+    <>
+      <input name="appHost" type="hidden" value={appHost ? "1" : "0"} />
+      <input name="runId" type="hidden" value={runId} />
+      <input name="itemId" type="hidden" value={item.itemId} />
+    </>
+  );
+  return (
+    <li className={`handoff-item is-${item.status}`} id={`item-${item.itemId}`}>
+      <form action={setItemStatusAction} className="handoff-item-main">
+        {hidden}
+        <input name="status" type="hidden" value={item.status === "open" ? "done" : "open"} />
+        <button
+          aria-label={item.status === "open" ? `Mark done: ${item.title}` : `Undo: ${item.title}`}
+          className="handoff-check"
+          type="submit"
+        >
+          <span aria-hidden="true">{item.status === "done" ? "✓" : item.status === "not_done" ? "–" : ""}</span>
+        </button>
+        <span className="handoff-item-title">{item.title}</span>
+      </form>
+      {item.status === "not_done" ? (
+        <p className="handoff-item-note">Left for the next person: {item.note}</p>
+      ) : null}
+      {item.status === "open" ? (
+        <details className="handoff-cant">
+          <summary>Couldn&apos;t get to it?</summary>
+          <form action={setItemStatusAction} className="doxle-form">
+            {hidden}
+            <input name="status" type="hidden" value="not_done" />
+            <div className="doxle-field">
+              <label htmlFor={`note-${item.itemId}`}>Leave a quick note for the next person</label>
+              <textarea id={`note-${item.itemId}`} maxLength={500} name="note" placeholder="For example: out of lids, more coming Thursday" required rows={2} />
+            </div>
+            <div className="doxle-form-actions">
+              <button className="pill pill-button" type="submit">Save note</button>
+            </div>
+          </form>
+        </details>
+      ) : null}
+    </li>
+  );
+}
+
+export function ChecklistView({ appHost, error, matched, notes, now, otherShifts, run, shiftHours }: ChecklistViewProps) {
+  const progress = runProgress(run);
+  const current = currentSectionId(run.sections, now, shiftHours?.startsAt);
+  const firstName = run.workerName?.split(" ")[0];
+  const percent = progress.total ? Math.round((progress.finished / progress.total) * 100) : 100;
+
+  return (
+    <div className="handoff-checklist">
+      <header className="handoff-checklist-head">
+        <p className="handoff-kicker">{describeDate(run.businessDate)}</p>
+        <h1>{firstName ? `Hi ${firstName}, here's your ${run.shiftName.toLowerCase()}` : run.shiftName}</h1>
+        {shiftHours ? <p className="doxle-page-meta">{run.shiftName} · {describeTime(shiftHours.startsAt)} to {describeTime(shiftHours.endsAt)}</p> : null}
+        <div aria-label={`${progress.finished} of ${progress.total} done`} className="handoff-progress" role="img">
+          <span style={{ width: `${percent}%` }} />
+        </div>
+        <p className="handoff-progress-text">{progress.finished} of {progress.total} done</p>
+      </header>
+
+      <div aria-live="polite" className="doxle-messages">{error ? <p className="form-error">{error}</p> : null}</div>
+
+      {matched === "nearest" ? (
+        <p className="doxle-banner">You clocked in between shifts, so this is the closest one.</p>
+      ) : null}
+
+      {notes.length ? (
+        <section aria-labelledby="notes-heading" className="handoff-notes">
+          <h2 id="notes-heading">Left for you</h2>
+          <ul>
+            {notes.map((note, index) => (
+              <li key={index}>
+                <strong>{note.title}</strong>
+                <span>{note.note}</span>
+                <small>{note.workerName ?? "Someone"} · {note.shiftName} · {timeAgo(note.at)}</small>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {progress.allFinished ? (
+        <section className="handoff-done">
+          <h2>You&apos;re all set</h2>
+          <p>Thanks for setting up the next shift.{run.sections.some((s) => s.items.some((i) => i.status === "not_done")) ? " Your notes will be waiting for them." : ""}</p>
+        </section>
+      ) : null}
+
+      {run.sections.map((section) => {
+        const isCurrent = section.sectionId === current;
+        const left = section.items.filter((item) => item.status === "open").length;
+        return (
+          <section aria-labelledby={`sec-${section.sectionId}`} className={`handoff-run-section${isCurrent ? " is-current" : ""}`} key={section.sectionId}>
+            <div className="handoff-run-section-head">
+              <h2 id={`sec-${section.sectionId}`}>{section.name}</h2>
+              <span className="doxle-chip">
+                {isCurrent ? "Now · " : ""}
+                {section.opensAt ? describeTime(section.opensAt) : "Any time"}
+                {section.items.length ? ` · ${left ? `${left} left` : "done"}` : ""}
+              </span>
+            </div>
+            {section.reminders.length ? (
+              <ul className="handoff-reminders">
+                {section.reminders.map((reminder, index) => <li key={index}>{reminder}</li>)}
+              </ul>
+            ) : null}
+            {section.items.length ? (
+              <ul className="handoff-items">
+                {section.items.map((item) => <ItemRow appHost={appHost} item={item} key={item.itemId} runId={run.id} />)}
+              </ul>
+            ) : null}
+          </section>
+        );
+      })}
+
+      {otherShifts.length ? (
+        <details className="handoff-switch">
+          <summary>Not your shift?</summary>
+          <div className="handoff-switch-options">
+            {otherShifts.map((shift) => (
+              <form action={switchShiftAction} key={shift.id}>
+                <input name="appHost" type="hidden" value={appHost ? "1" : "0"} />
+                <input name="runId" type="hidden" value={run.id} />
+                <input name="shiftId" type="hidden" value={shift.id} />
+                <button className="pill pill-button" type="submit">Switch to {shift.name}</button>
+              </form>
+            ))}
+          </div>
+        </details>
+      ) : null}
+    </div>
+  );
+}

@@ -19,4 +19,8 @@ Rules this package follows (docs/ARCHITECTURE.md):
   Screens: `app/app/handoff/setup`, shown only outside production (`app/app/handoff/preview.ts`).
   Database test: `HANDOFF_TEST_DATABASE_URL=… npm run test:handoff-setup-db` (local throwaway database only).
 
-Later steps: staff checklist, the object system and register count form, manager view, clock-out levels.
+- Step 3a: `run-store.ts` (one person's checklist for a shift: start it from the clock-in time,
+  check items, "couldn't get to it" notes, notes for the next person). Screens:
+  `app/app/handoff/checklist/[runId]` and the owner's `app/app/handoff/preview`.
+
+Later steps: staff sign-in (3b), clock-ins from Square (3c), the object system and register count form, manager view, clock-out levels.
