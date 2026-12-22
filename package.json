@@ -44,7 +44,8 @@
     "test:migration-runner-db": "node --no-warnings --experimental-strip-types --test tests/migration-runner.integration.mts",
     "db:migrate": "node scripts/migrate.mjs",
     "test:handoff-core": "node --no-warnings --experimental-strip-types --test tests/handoff-core.test.mts",
-    "test:handoff-setup-db": "node --no-warnings --experimental-strip-types --test --test-concurrency=1 tests/handoff-setup.integration.mts tests/handoff-run.integration.mts"
+    "test:handoff-setup-db": "node --no-warnings --experimental-strip-types --test --test-concurrency=1 tests/handoff-setup.integration.mts tests/handoff-run.integration.mts",
+    "test:twilio-db": "node --no-warnings --import ./tests/support/register-alias.mjs --test --test-concurrency=1 tests/twilio-texting.verification.integration.mts"
   },
   "dependencies": {
     "@types/pg": "^8.20.0",
