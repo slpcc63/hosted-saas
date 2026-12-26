@@ -18,7 +18,8 @@ export async function packagePublicSite(root) {
     // Doxle legal pages: served only on www.doxleapps.com (routes below). The SLPCC63 pages above stay
     // unchanged on www.slpcc63.com until the new Twilio campaign is approved.
     ['doxle/privacy.html', 'doxle-privacy.html'], ['doxle/terms.html', 'doxle-terms.html'],
-    ['doxle/sentinel-sms-consent.html', 'doxle-sentinel-sms-consent.html'], ['doxle/home.html', 'doxle-index.html']
+    ['doxle/sentinel-sms-consent.html', 'doxle-sentinel-sms-consent.html'], ['doxle/gloam-privacy.html', 'doxle-gloam-privacy.html'],
+    ['doxle/home.html', 'doxle-index.html']
   ];
   const contents = await Promise.all(pages.map(async ([source, target]) => {
     const html = await readFile(resolve(root, '.next/server/app', source), 'utf8');
@@ -43,6 +44,7 @@ export async function packagePublicSite(root) {
       { src: '/privacy/?$', has: [{ type: 'host', value: 'www.doxleapps.com' }], dest: '/doxle-privacy.html' },
       { src: '/terms/?$', has: [{ type: 'host', value: 'www.doxleapps.com' }], dest: '/doxle-terms.html' },
       { src: '/sentinel/sms-consent/?$', has: [{ type: 'host', value: 'www.doxleapps.com' }], dest: '/doxle-sentinel-sms-consent.html' },
+      { src: '/gloam/privacy/?$', has: [{ type: 'host', value: 'www.doxleapps.com' }], dest: '/doxle-gloam-privacy.html' },
       { src: '/(?:index\\.html)?$', has: [{ type: 'host', value: 'www.doxleapps.com' }], dest: '/doxle-index.html' },
       { src: '/robots\\.txt$', has: [{ type: 'host', value: 'www.doxleapps.com' }], dest: '/doxle-robots.txt' },
       { src: '/sitemap\\.xml$', has: [{ type: 'host', value: 'www.doxleapps.com' }], dest: '/doxle-sitemap.xml' },
