@@ -1,5 +1,6 @@
 import {
   currentSectionId,
+  findObjectType,
   describeTime,
   runProgress,
   type NoteForNextPerson,
@@ -28,6 +29,26 @@ function timeAgo(iso: string) {
   return `${hours} hr${hours === 1 ? "" : "s"} ago`;
 }
 
+// An item with a linked form: no tick box; a button opens the form and the item checks itself.
+function ObjectItemMain({ item, runId, appHost }: { item: RunItem; runId: string; appHost: boolean }) {
+  const definition = findObjectType(item.objectType)!;
+  const parsed = definition.parseSettings(item.objectSettings);
+  const settings = parsed.ok ? parsed.value : definition.defaultSettings;
+  const display = definition.display(settings, item.objectData);
+  const base = appHost ? "/handoff" : "/app/handoff";
+  const summary = item.status === "done" && item.objectData ? definition.summarize(item.objectData, settings) : null;
+  return (
+    <div className="handoff-item-main">
+      <span aria-hidden="true" className="handoff-check is-auto">{item.status === "done" ? "✓" : item.status === "not_done" ? "–" : ""}</span>
+      <span className="handoff-item-title">
+        {item.title}
+        {summary ? <small className="handoff-item-summary">{summary}</small> : null}
+        <a className="pill pill-button handoff-object-button" href={`${base}/checklist/${runId}/item/${item.itemId}`}>{display.label}</a>
+      </span>
+    </div>
+  );
+}
+
 function ItemRow({ item, runId, appHost }: { item: RunItem; runId: string; appHost: boolean }) {
   const hidden = (
     <>
@@ -38,6 +59,7 @@ function ItemRow({ item, runId, appHost }: { item: RunItem; runId: string; appHo
   );
   return (
     <li className={`handoff-item is-${item.status}`} id={`item-${item.itemId}`}>
+      {findObjectType(item.objectType) ? <ObjectItemMain appHost={appHost} item={item} runId={runId} /> : (
       <form action={setItemStatusAction} className="handoff-item-main">
         {hidden}
         <input name="status" type="hidden" value={item.status === "open" ? "done" : "open"} />
@@ -50,6 +72,7 @@ function ItemRow({ item, runId, appHost }: { item: RunItem; runId: string; appHo
         </button>
         <span className="handoff-item-title">{item.title}</span>
       </form>
+      )}
       {item.status === "not_done" ? (
         <p className="handoff-item-note">Left for the next person: {item.note}</p>
       ) : null}

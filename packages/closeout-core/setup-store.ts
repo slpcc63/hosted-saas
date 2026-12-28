@@ -13,6 +13,7 @@ import {
 import { checkShiftSetup, type ShiftSetupProblem } from "./shifts.ts";
 import { isLocalTime } from "./time.ts";
 import type { ExampleShift } from "./example-checklist.ts";
+import { findObjectType } from "./objects/index.ts";
 
 export type Query = (statement: string, values: unknown[]) => Promise<{ rows: any[]; rowCount?: number | null }>;
 
@@ -357,5 +358,31 @@ export async function loadExample(query: Query, customerId: string, example: Exa
      join section_input si on si.position = sections.position
      cross join lateral jsonb_array_elements(si.section->'items') with ordinality as item(value, ordinality)`,
     [customerId, example.name, example.startsAt, example.endsAt, JSON.stringify(example.sections)]
+  );
+}
+
+// Links an object (e.g. the register count form) to a checklist item, or unlinks it (type null).
+// The object type checks the manager's settings before they are saved.
+export async function setItemObject(
+  query: Query,
+  customerId: string,
+  itemId: string,
+  objectType: string | null,
+  rawSettings: Readonly<Record<string, unknown>>
+): Promise<void> {
+  await assertItemOwned(query, customerId, itemId);
+  if (!objectType) {
+    await query(`update public.handoff_items set object_type = null, object_settings = '{}'::jsonb, updated_at = now() where id = $1`, [itemId]);
+    return;
+  }
+  const definition = findObjectType(objectType);
+  if (!definition) throw new SetupError("That kind of form isn't available.");
+  const kind = await query(`select kind from public.handoff_items where id = $1`, [itemId]);
+  if (kind.rows[0]?.kind !== "task") throw new SetupError("Only checklist items can have a form. Reminders can't.");
+  const parsed = definition.parseSettings(rawSettings);
+  if (!parsed.ok) throw new SetupError(parsed.problems.join(" "));
+  await query(
+    `update public.handoff_items set object_type = $2, object_settings = $3::jsonb, updated_at = now() where id = $1`,
+    [itemId, definition.type, JSON.stringify(parsed.value)]
   );
 }
