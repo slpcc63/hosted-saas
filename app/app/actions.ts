@@ -25,7 +25,7 @@ import {
   addTimeCardManagerScheduleEntry,
   findMissedClockOutCandidatesForCustomer,
   isTimeCardManagerAutomationLive,
-  isTimeCardManagerTextingLive,
+  isTextingLiveFor,
   normalizeNotificationMode,
   removeTimeCardManagerScheduleEntry,
   sendTimeCardManagerMissedClockOutEmail,
@@ -243,7 +243,7 @@ export async function saveTimeCardManagerSettingsAction(formData: FormData) {
   const notificationMode = normalizeNotificationMode(
     String(formData.get("notificationMode") ?? "").trim()
   );
-  const textingLive = isTimeCardManagerTextingLive();
+  const textingLive = await isTextingLiveFor(customer.id);
   const automationLive = isTimeCardManagerAutomationLive();
   const effectiveNotificationMode =
     !textingLive && notificationMode !== "email_only"

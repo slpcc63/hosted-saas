@@ -3,8 +3,8 @@ import { requiredSquareLaborScopes } from "@/lib/square-time-card-manager";
 
 // The one-line result shown after a form is saved or an action fails.
 // Wording carried over from the old Sentinel pages; only the location on the page changed.
-export function SentinelMessages({ saved, error, count }: { saved?: string; error?: string; count?: string }) {
-  const success = saved ? successText(saved, count) : null;
+export function SentinelMessages({ saved, error, count, dryRun }: { saved?: string; error?: string; count?: string; dryRun?: boolean }) {
+  const success = saved ? (dryRun ? dryRunText(saved, count) : null) ?? successText(saved, count) : null;
   const failure = error ? errorText(error) : null;
   if (!success && !failure) return null;
   return (
@@ -13,6 +13,25 @@ export function SentinelMessages({ saved, error, count }: { saved?: string; erro
       {failure ? <p className="form-error" role="alert">{failure}</p> : null}
     </div>
   );
+}
+
+// On Dry Run nothing is ever sent, so anything that would say "sent" points at the Outbox instead.
+function dryRunText(saved: string, count?: string): string | null {
+  switch (saved) {
+    case "test_email":
+    case "missed_clock_out":
+    case "confirmation_sent":
+    case "confirmation_resent":
+      return "Nothing was sent. The message is in your Outbox.";
+    case "square_scan_sent":
+      return `Nothing was sent. ${count ?? "0"} missed clock-out alert${count === "1" ? " is" : "s are"} in your Outbox.`;
+    case "approved":
+      return "Approved and added to the record. Square was not changed.";
+    case "dry_run_checked":
+      return "Square checked. Anything Sentinel would have sent is below.";
+    default:
+      return null;
+  }
 }
 
 function successText(saved: string, count?: string): string | null {
@@ -63,6 +82,8 @@ function errorText(error: string): string | null {
     return "Square employees could not be synced. Reconnect Square with employee access and try again.";
   }
   switch (error) {
+    case "dry_run_check_problem":
+      return "The Square check didn't finish. The reason is below.";
     case "schedule_invalid":
       return "Add a valid weekday and time for the check.";
     case "sender_invalid":
