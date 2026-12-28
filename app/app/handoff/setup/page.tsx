@@ -304,7 +304,12 @@ export default async function HandoffSetupPage({ searchParams }: SetupPageProps)
       <SiteHeader appMode />
       <main className="shell doxle-page">
         <PageHeader
-          actions={shifts.length ? <a className="pill" href={redirectTo.replace(/setup$/, "preview")}>Preview as a staff member</a> : undefined}
+          actions={shifts.length ? (
+            <>
+              <a className="pill" href={redirectTo.replace(/setup$/, "team")}>Team</a>
+              <a className="pill" href={redirectTo.replace(/setup$/, "preview")}>Preview as a staff member</a>
+            </>
+          ) : undefined}
           description="Set up to three shifts. Split each shift into timed parts, and give each part its checklist. When someone clocks in, Handoff shows the checklist for the shift that matches their clock-in time."
           status={{ label: "Preview: customers can't see this yet", tone: "attention" }}
           title="Handoff setup"

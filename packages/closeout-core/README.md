@@ -23,4 +23,10 @@ Rules this package follows (docs/ARCHITECTURE.md):
   check items, "couldn't get to it" notes, notes for the next person). Screens:
   `app/app/handoff/checklist/[runId]` and the owner's `app/app/handoff/preview`.
 
-Later steps: staff sign-in (3b), clock-ins from Square (3c), the object system and register count form, manager view, clock-out levels.
+- Step 3b: `staff-store.ts` (the manager's team list, 6-digit codes, signed-in phones) and
+  `staff-messages.ts` (what staff receive). Screens: `app/app/handoff/team` (manager) and
+  `app/app/handoff/staff` (staff). Staff sign-in is separate from business accounts and only opens
+  the person's own checklists (`app/app/handoff/checklist/access.ts`). Codes go by email. Texting
+  is off until `HANDOFF_STAFF_TEXTS_LIVE=true` is set and Twilio is configured.
+
+Later steps: clock-ins from Square (3c), the object system and register count form, manager view, clock-out levels.

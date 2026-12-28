@@ -1,0 +1,22 @@
+/* Handoff staff pages: phone first. Builds on doxle-* styles in globals.css. */
+.handoff-staff-nav { justify-content: space-between !important; }
+.handoff-staff-nav form { margin: 0; }
+.handoff-staff-page { max-width: 30rem; margin: 0 auto; display: grid; gap: 1.25rem; }
+.handoff-staff-page h1 { margin: 0; font-size: clamp(1.6rem, 6vw, 2rem); line-height: 1.2; letter-spacing: -0.02em; }
+.handoff-staff-lead { margin: 0.5rem 0 0; color: var(--muted); line-height: 1.55; overflow-wrap: anywhere; }
+.handoff-staff-page .doxle-panel { margin: 0; }
+.handoff-staff-page .doxle-panel + .doxle-panel { margin-top: 0; }
+.handoff-staff-page h2 + .doxle-form { margin-top: 0.9rem; }
+.handoff-staff-page .pill.primary { width: 100%; justify-content: center; min-height: 50px; font-size: 1.05rem; }
+.doxle-field input.handoff-code { font-size: 1.8rem !important; letter-spacing: 0.35em; text-align: center; font-variant-numeric: tabular-nums; }
+.handoff-staff-links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin-top: 0.75rem; }
+.handoff-staff-links form { margin: 0; }
+.handoff-staff-links .pill-button { margin-top: 0 !important; }
+.handoff-staff-tip { margin: 0; color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
+.handoff-staff-runs { margin: 0.75rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.6rem; }
+.handoff-staff-runs a { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 56px; padding: 0.6rem 0.9rem; border: 1px solid var(--border); border-radius: 12px; color: var(--text); }
+.handoff-staff-runs a:hover { border-color: var(--border-strong); }
+.handoff-staff-runs strong { display: block; }
+.handoff-staff-runs small { color: var(--muted); }
+.handoff-staff-footer { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 1.25rem; margin-top: 2.5rem; padding-bottom: 1.5rem; color: var(--muted); font-size: 0.88rem; }
+.handoff-staff-footer a { display: inline-flex; align-items: center; min-height: 44px; color: var(--link); }

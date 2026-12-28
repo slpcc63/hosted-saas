@@ -57,3 +57,10 @@ existing table is touched. Tested locally (Dec 17) on an empty PostgreSQL 16 dat
 in order, and the table rules refused a fourth shift, a repeated shift slot, a weekday outside 0–6, an
 object on a guidance item, "couldn't get to it" without a note, an unknown clock-out level, and deleting
 a checklist item that a past run still uses.
+
+## 0005_handoff_staff_sign_in.sql
+
+Handoff build step 3b: four new, empty tables (`handoff_staff`, `handoff_staff_codes`,
+`handoff_staff_code_limits`, `handoff_staff_sessions`). No existing table is touched. Codes and sign-in
+cookies are stored only as hashes. Until it is applied, the Handoff team and staff pages show an error;
+nothing else depends on it. Tested locally (Dec 28) on an empty PostgreSQL 16 database: 0001–0005 applied in order.

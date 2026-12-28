@@ -8,6 +8,7 @@ import { requireCurrentCustomer } from "@/packages/identity/customers";
 
 import { localNow } from "../local-time";
 import { isHandoffPreviewEnabled } from "../preview";
+import { requireChecklistAccess } from "./access";
 
 const query = (statement: string, values: unknown[]) => db.query(statement, values);
 const text = (formData: FormData, name: string) => String(formData.get(name) ?? "");
@@ -51,14 +52,14 @@ export async function switchShiftAction(formData: FormData) {
   const base = basePath(formData);
   const runId = text(formData, "runId");
   if (!uuid.test(runId)) notFound();
-  const { customer } = await requireCurrentCustomer(`${base}/checklist/${runId}`);
+  const { customerId } = await requireChecklistAccess(`${base}/checklist/${runId}`, runId);
   let target: string;
   try {
-    const run = await loadRun(query, customer.id, runId);
+    const run = await loadRun(query, customerId, runId);
     if (!run) throw new SetupError("That checklist no longer exists.");
     const { runId: next } = await startRun(
       query,
-      customer.id,
+      customerId,
       { workerRef: run.workerRef, workerName: run.workerName ?? "", businessDate: run.businessDate, clockIn: localNow(null).time },
       text(formData, "shiftId")
     );
@@ -75,13 +76,13 @@ export async function setItemStatusAction(formData: FormData) {
   const base = basePath(formData);
   const runId = text(formData, "runId");
   if (!uuid.test(runId)) notFound();
-  const { customer } = await requireCurrentCustomer(`${base}/checklist/${runId}`);
+  const { customerId } = await requireChecklistAccess(`${base}/checklist/${runId}`, runId);
   const itemId = text(formData, "itemId");
   const status = text(formData, "status");
   let outcome = "";
   try {
     if (!["open", "done", "not_done"].includes(status)) throw new SetupError("Something went wrong. Nothing was changed.");
-    await setItemStatus(query, customer.id, runId, itemId, status as "open" | "done" | "not_done", text(formData, "note"));
+    await setItemStatus(query, customerId, runId, itemId, status as "open" | "done" | "not_done", text(formData, "note"));
   } catch (error) {
     outcome = errorParam(error);
   }
