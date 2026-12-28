@@ -1,9 +1,14 @@
 type Environment = Readonly<Record<string, string | undefined>>;
 
-// The one switch for texting staff their sign-in codes. Off until the new Twilio campaign is approved:
-// set HANDOFF_STAFF_TEXTS_LIVE=true in Vercel to turn it on. Until then codes go by email only.
+// Texting staff their sign-in codes is off until the new Twilio campaign is approved. Then set both in Vercel:
+// SMS_CAMPAIGN=doxle (the new campaign is in use, shared with Sentinel) and HANDOFF_STAFF_TEXTS_LIVE=true.
+// The old campaign was never approved for these texts, so they can't go out while it is in use.
 export function areStaffTextsLive(environment: Environment, twilioConfigured: boolean) {
-  return environment.HANDOFF_STAFF_TEXTS_LIVE === "true" && twilioConfigured;
+  return (
+    environment.HANDOFF_STAFF_TEXTS_LIVE === "true" &&
+    environment.SMS_CAMPAIGN?.trim().toLowerCase() === "doxle" &&
+    twilioConfigured
+  );
 }
 
 export function getStaffCodeSecret(environment: Environment = process.env) {

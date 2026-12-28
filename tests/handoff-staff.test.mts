@@ -25,13 +25,16 @@ test("a mobile number only works on the sign-in page once texting is switched on
   assert.deepEqual(parseDestination("Maya@example.com", false), { channel: "email", address: "maya@example.com" });
 });
 
-test("staff texting stays off unless its switch is exactly \"true\" and Twilio is set up", () => {
+test("staff texting stays off unless its switch is on, the new campaign is in use, and Twilio is set up", () => {
   assert.equal(areStaffTextsLive({}, true), false);
-  assert.equal(areStaffTextsLive({ HANDOFF_STAFF_TEXTS_LIVE: "1" }, true), false);
-  assert.equal(areStaffTextsLive({ HANDOFF_STAFF_TEXTS_LIVE: "true" }, false), false);
-  assert.equal(areStaffTextsLive({ HANDOFF_STAFF_TEXTS_LIVE: "true" }, true), true);
+  assert.equal(areStaffTextsLive({ HANDOFF_STAFF_TEXTS_LIVE: "1", SMS_CAMPAIGN: "doxle" }, true), false);
+  assert.equal(areStaffTextsLive({ HANDOFF_STAFF_TEXTS_LIVE: "true", SMS_CAMPAIGN: "doxle" }, false), false);
+  assert.equal(areStaffTextsLive({ HANDOFF_STAFF_TEXTS_LIVE: "true", SMS_CAMPAIGN: "doxle" }, true), true);
+  // Never under the old campaign, which wasn't approved for these texts.
+  assert.equal(areStaffTextsLive({ HANDOFF_STAFF_TEXTS_LIVE: "true" }, true), false);
+  assert.equal(areStaffTextsLive({ HANDOFF_STAFF_TEXTS_LIVE: "true", SMS_CAMPAIGN: "legacy" }, true), false);
   // Sentinel's switch must not turn Handoff's texts on.
-  assert.equal(areStaffTextsLive({ TIME_CARD_TEXTING_LIVE: "true" }, true), false);
+  assert.equal(areStaffTextsLive({ TIME_CARD_TEXTING_LIVE: "true", SMS_CAMPAIGN: "doxle" }, true), false);
 });
 
 test("a deployed app refuses to make codes without its own secret", () => {
