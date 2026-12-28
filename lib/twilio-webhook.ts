@@ -75,7 +75,7 @@ export function classifySmsKeyword(body: string, optOutType?: string | null): Sm
 
   const normalized = body.trim().toUpperCase();
 
-  if (["STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT"].includes(normalized)) {
+  if (["STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT", "OPTOUT", "REVOKE"].includes(normalized)) {
     return "stop";
   }
 

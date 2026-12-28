@@ -1352,21 +1352,27 @@ export async function processInboundTimeCardSms(input: {
 
   try {
     await client.query("begin");
-    const requestResult = await client.query(
-      `select requests.id, requests.customer_id, requests.employee_name,
-              requests.missing_punch_id, requests.reported_shift_date,
-              customers.email as manager_email, customers.company_name,
-              customers.contact_name
-       from public.time_card_confirmation_requests requests
-       inner join public.customer_profiles customers on customers.id = requests.customer_id
-       where requests.employee_id = $1 and requests.customer_id = $2
-         and requests.status = 'pending' and requests.token_expires_at > now()
-         and requests.request_kind = 'missing_punch'
-       order by requests.created_at desc
-       limit 2
-       for update of requests`,
-      [contact.id, contact.customer_id]
-    );
+    // Missing-punch requests are matched first (unchanged). If there is none, a text reply
+    // answers the weekly confirmation request, whose text also asks for "A" or "B + times".
+    let requestResult = { rows: [] as Array<Record<string, unknown>> };
+    for (const requestKind of ["missing_punch", "legacy_period"]) {
+      requestResult = await client.query(
+        `select requests.id, requests.customer_id, requests.employee_name,
+                requests.missing_punch_id, requests.reported_shift_date,
+                customers.email as manager_email, customers.company_name,
+                customers.contact_name
+         from public.time_card_confirmation_requests requests
+         inner join public.customer_profiles customers on customers.id = requests.customer_id
+         where requests.employee_id = $1 and requests.customer_id = $2
+           and requests.status = 'pending' and requests.token_expires_at > now()
+           and requests.request_kind = $3
+         order by requests.created_at desc
+         limit 2
+         for update of requests`,
+        [contact.id, contact.customer_id, requestKind]
+      );
+      if (requestResult.rows.length > 0) break;
+    }
     const request = requestResult.rows[0];
 
     if (!request) {

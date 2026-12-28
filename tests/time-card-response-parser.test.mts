@@ -111,6 +111,8 @@ test("validates Twilio webhook signatures and rejects modified payloads", () => 
 
 test("recognizes Twilio opt-out, restart, and help keywords", () => {
   assert.equal(classifySmsKeyword("unsubscribe"), "stop");
+  assert.equal(classifySmsKeyword("optout"), "stop");
+  assert.equal(classifySmsKeyword(" Revoke "), "stop");
   assert.equal(classifySmsKeyword("anything", "STOP"), "stop");
   assert.equal(classifySmsKeyword("start"), "start");
   assert.equal(classifySmsKeyword("help"), "help");
