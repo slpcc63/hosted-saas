@@ -57,8 +57,8 @@ export const apps: Product[] = [
     desc: "AI made simple, on the device you already have. Portal gives you an easy way to use AI without technical know-how, the newest hardware or a fast connection." }
 ];
 
-// The Doxle Creative Suite (Shannon, Dec 28, 2026). Hearth, the service behind it, is not listed: it is not a product people use directly.
-export const creativeSuite: Product[] = [
+// The Doxle Creation Suite (Shannon, Dec 28, 2026). Hearth, the service behind it, is not listed: it is not a product people use directly.
+export const creationSuite: Product[] = [
   { id: "gloam", name: "Gloam", icon: gloam, status: "In development", platforms: ["mac"], chips: ["Mac"],
     desc: "Make your own video game. Plan the story, create the characters, build the maps and set the rules, then play it. Use AI for ideas and pictures, or leave it off. For adults 18 and over." },
   { id: "crosshatch", name: "Crosshatch", icon: crosshatch, status: "In development", platforms: ["mac"], chips: ["Mac"],
