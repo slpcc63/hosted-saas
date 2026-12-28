@@ -8,6 +8,8 @@ import { pathToFileURL } from 'node:url';
 const doxleOrigin = 'https://www.doxleapps.com';
 // Switch to https://app.doxleapps.com/sign-in after Platform's production move (keep in step with lib/doxle-contact.ts).
 const doxleSignIn = 'https://app.slpcc63.com/sign-in';
+// Product pages at www.doxleapps.com/<name>.
+const productPages = ['cadence', 'sentinel', 'handoff'];
 // Everything on the old SLPCC63 hosts except the frozen legal pages and their assets.
 const slpccRedirectSrc = '^/(?!(?:privacy|terms)(?:/|\\.html)?$|_next/)(.*)';
 
@@ -19,6 +21,7 @@ export async function packagePublicSite(root) {
     // unchanged on www.slpcc63.com until the new Twilio campaign is approved.
     ['doxle/privacy.html', 'doxle-privacy.html'], ['doxle/terms.html', 'doxle-terms.html'],
     ['doxle/sentinel-sms-consent.html', 'doxle-sentinel-sms-consent.html'], ['doxle/gloam-privacy.html', 'doxle-gloam-privacy.html'],
+    ...productPages.map(name => [`doxle/${name}.html`, `doxle-${name}.html`]),
     ['doxle/home.html', 'doxle-index.html']
   ];
   const contents = await Promise.all(pages.map(async ([source, target]) => {
@@ -33,7 +36,7 @@ export async function packagePublicSite(root) {
   await cp(resolve(root, '.next/static'), resolve(output, 'static/_next/static'), { recursive: true });
   await writeFile(resolve(output, 'static/doxle-robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${doxleOrigin}/sitemap.xml\n`);
   await writeFile(resolve(output, 'static/doxle-sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-    + ['/', '/privacy', '/terms', '/sentinel/sms-consent'].map(path => `  <url><loc>${doxleOrigin}${path}</loc></url>\n`).join('') + '</urlset>\n');
+    + ['/', ...productPages.map(name => `/${name}`), '/privacy', '/terms', '/sentinel/sms-consent'].map(path => `  <url><loc>${doxleOrigin}${path}</loc></url>\n`).join('') + '</urlset>\n');
   await writeFile(resolve(output, 'static/doxle-404.html'), '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Page not found | Doxle</title><style>body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#0B1023;color:#F7F8FC;padding:48px 24px}a{color:#B7C6FF}@media (prefers-color-scheme:light){body{background:#F7F8FC;color:#18213A}a{color:#354AC8}}</style><h1>Page not found</h1><p><a href="/">Go to the Doxle homepage</a> or <a href="' + doxleSignIn + '">sign in</a>.</p></html>');
   await writeFile(resolve(output, 'static/404.html'), '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Page not found | SLPCC63</title><h1>Page not found</h1><p><a href="/">Return to SLPCC63</a> or <a href="https://app.slpcc63.com/sign-in">sign in to your customer account</a>.</p></html>');
   const config = {
@@ -45,6 +48,7 @@ export async function packagePublicSite(root) {
       { src: '/terms/?$', has: [{ type: 'host', value: 'www.doxleapps.com' }], dest: '/doxle-terms.html' },
       { src: '/sentinel/sms-consent/?$', has: [{ type: 'host', value: 'www.doxleapps.com' }], dest: '/doxle-sentinel-sms-consent.html' },
       { src: '/gloam/privacy/?$', has: [{ type: 'host', value: 'www.doxleapps.com' }], dest: '/doxle-gloam-privacy.html' },
+      ...productPages.map(name => ({ src: `/${name}/?$`, has: [{ type: 'host', value: 'www.doxleapps.com' }], dest: `/doxle-${name}.html` })),
       { src: '/(?:index\\.html)?$', has: [{ type: 'host', value: 'www.doxleapps.com' }], dest: '/doxle-index.html' },
       { src: '/robots\\.txt$', has: [{ type: 'host', value: 'www.doxleapps.com' }], dest: '/doxle-robots.txt' },
       { src: '/sitemap\\.xml$', has: [{ type: 'host', value: 'www.doxleapps.com' }], dest: '/doxle-sitemap.xml' },

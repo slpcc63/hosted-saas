@@ -17,11 +17,11 @@ test('public release excludes server functions, customer routes, public files an
     await writeFile(join(root, '.next/server/app/customer.html'), 'DO_NOT_SHIP');
     await writeFile(join(root, '.next/server/app/route.js'), 'DO_NOT_SHIP');
     await mkdir(join(root, '.next/server/app/doxle'), { recursive: true });
-    for (const name of ['index', 'privacy', 'terms', 'doxle/privacy', 'doxle/terms', 'doxle/sentinel-sms-consent', 'doxle/gloam-privacy', 'doxle/home']) await writeFile(join(root, `.next/server/app/${name}.html`), `<html><body>${name}</body></html>`);
+    for (const name of ['index', 'privacy', 'terms', 'doxle/privacy', 'doxle/terms', 'doxle/sentinel-sms-consent', 'doxle/gloam-privacy', 'doxle/cadence', 'doxle/sentinel', 'doxle/handoff', 'doxle/home']) await writeFile(join(root, `.next/server/app/${name}.html`), `<html><body>${name}</body></html>`);
     await writeFile(join(root, '.next/static/chunks/menu.js'), 'public menu');
     const output = await packagePublicSite(root);
     assert.deepEqual((await readdir(output)).sort(), ['config.json', 'static']);
-    assert.deepEqual((await readdir(join(output, 'static'))).sort(), ['404.html', '_next', 'doxle-404.html', 'doxle-gloam-privacy.html', 'doxle-index.html', 'doxle-privacy.html', 'doxle-robots.txt', 'doxle-sentinel-sms-consent.html', 'doxle-sitemap.xml', 'doxle-terms.html', 'index.html', 'privacy.html', 'terms.html']);
+    assert.deepEqual((await readdir(join(output, 'static'))).sort(), ['404.html', '_next', 'doxle-404.html', 'doxle-cadence.html', 'doxle-gloam-privacy.html', 'doxle-handoff.html', 'doxle-index.html', 'doxle-privacy.html', 'doxle-robots.txt', 'doxle-sentinel-sms-consent.html', 'doxle-sentinel.html', 'doxle-sitemap.xml', 'doxle-terms.html', 'index.html', 'privacy.html', 'terms.html']);
     assert.equal(await readFile(join(output, 'static/_next/static/chunks/menu.js'), 'utf8'), 'public menu');
     const config = JSON.parse(await readFile(join(output, 'config.json'), 'utf8'));
     assert.equal(config.version, 3);
@@ -35,6 +35,11 @@ test('public release excludes server functions, customer routes, public files an
     const gloamPrivacy = config.routes.find(route => route.dest === '/doxle-gloam-privacy.html');
     assert.equal(gloamPrivacy.src, '/gloam/privacy/?$');
     assert.deepEqual(gloamPrivacy.has, [{ type: 'host', value: 'www.doxleapps.com' }]);
+    for (const name of ['cadence', 'sentinel', 'handoff']) {
+      const product = config.routes.find(route => route.dest === `/doxle-${name}.html`);
+      assert.equal(product.src, `/${name}/?$`);
+      assert.deepEqual(product.has, [{ type: 'host', value: 'www.doxleapps.com' }]);
+    }
     const doxleHome = config.routes.find(route => route.dest === '/doxle-index.html');
     assert.deepEqual(doxleHome.has, [{ type: 'host', value: 'www.doxleapps.com' }]);
     // Old SLPCC63 hosts redirect to Doxle, except the frozen campaign pages (/privacy, /terms) and their assets.
@@ -50,6 +55,7 @@ test('public release excludes server functions, customer routes, public files an
     }
     const sitemap = await readFile(join(output, 'static/doxle-sitemap.xml'), 'utf8');
     assert.match(sitemap, /<loc>https:\/\/www\.doxleapps\.com\/privacy<\/loc>/);
+    for (const name of ['cadence', 'sentinel', 'handoff']) assert.ok(sitemap.includes(`<loc>https://www.doxleapps.com/${name}</loc>`));
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 
