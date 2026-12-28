@@ -10,6 +10,7 @@ export function DoxleNav({ signInHref }: { signInHref: string }) {
     <nav id="main-nav" aria-label="Main" className={`${s.links} ${open ? s.open : ""}`}>
       <a href="#extensions" onClick={close}>Square extensions</a>
       <a href="#apps" onClick={close}>Apps</a>
+      <a href="#creative-suite" onClick={close}>Creative Suite</a>
       <a href="#access" onClick={close}>Get access</a>
       <a href="#faq" onClick={close}>FAQ</a>
     </nav>
@@ -44,10 +45,10 @@ function Card({ p, extension }: { p: Product; extension: boolean }) {
   </article>;
 }
 
-export function DoxleCatalog({ extensions, apps }: { extensions: Product[]; apps: Product[] }) {
+export function DoxleCatalog({ extensions, apps, creativeSuite }: { extensions: Product[]; apps: Product[]; creativeSuite: Product[] }) {
   const [f, setF] = useState<Platform | "all">("all");
   const keep = (p: Product) => f === "all" || p.platforms.includes(f);
-  const exts = extensions.filter(keep), as = apps.filter(keep);
+  const exts = extensions.filter(keep), as = apps.filter(keep), suite = creativeSuite.filter(keep);
   const showAll = <button type="button" className={s.linkBtn} onClick={() => setF("all")}>Show all products</button>;
   return <>
     <div className={s.wrap}>
@@ -67,6 +68,13 @@ export function DoxleCatalog({ extensions, apps }: { extensions: Product[]; apps
       <p className={s.sectionLead}>Focused apps for everyday life and work. They aren’t in the App Store yet; each card shows where it stands today.</p>
       {as.length === 0 ? <p className={s.empty}>No apps for this platform yet. {showAll}</p> : null}
       <div className={`${s.grid} ${s.appGrid}`}>{as.map(p => <Card p={p} extension={false} key={p.id} />)}</div>
+    </section>
+    <section id="creative-suite" className={`${s.wrap} ${s.section}`} aria-labelledby="suite-title">
+      <h2 id="suite-title">Doxle Creative Suite</h2>
+      <p className={s.sectionLead}>Apps for making games and comic books of your own. Gloam and Crosshatch are still being built and aren’t available to download yet.</p>
+      {suite.length === 0 ? <p className={s.empty}>No Creative Suite apps for this platform yet. {showAll}</p> : null}
+      <div className={`${s.grid} ${s.extGrid}`}>{suite.map(p => <Card p={p} extension={false} key={p.id} />)}</div>
+      <p className={s.sectionLead} style={{ marginTop: 20 }}>Planned next: apps for books and short stories, animated series and training videos.</p>
     </section>
   </>;
 }
