@@ -11,6 +11,8 @@ import trace from "@/components/doxle/icons/trace.webp";
 import reprise from "@/components/doxle/icons/reprise.webp";
 import duke from "@/components/doxle/icons/duke.webp";
 import portal from "@/components/doxle/icons/portal.webp";
+import gloam from "@/components/doxle/icons/gloam.webp";
+import crosshatch from "@/components/doxle/icons/crosshatch.webp";
 import { doxleAppSignIn, doxlePilotHref, handoffPrototypeUrl, sentinelDemoHref } from "@/lib/doxle-contact";
 
 // The homepage catalog (decisions Dec 1–3, 2026). Not listed on purpose: Lens, Roster, Tether, Alexa Alarms for Trace, Compass.
@@ -53,6 +55,14 @@ export const apps: Product[] = [
     desc: "A personal AI companion that remembers what matters. Duke helps with everyday tasks, picks up where your conversations left off, and keeps your insights in a memory record you own and can take with you." },
   { id: "portal", name: "Portal", icon: portal, status: "Early planning", platforms: ["ios", "mac", "android"], chips: ["iPhone", "Mac", "Android", "Windows (later)"],
     desc: "AI made simple, on the device you already have. Portal gives you an easy way to use AI without technical know-how, the newest hardware or a fast connection." }
+];
+
+// The Doxle Creation Suite (Shannon, Dec 28, 2026). Hearth, the service behind it, is not listed: it is not a product people use directly.
+export const creationSuite: Product[] = [
+  { id: "gloam", name: "Gloam", icon: gloam, status: "In development", platforms: ["mac"], chips: ["Mac"],
+    desc: "Make your own video game. Plan the story, create the characters, build the maps and set the rules, then play it. Use AI for ideas and pictures, or leave it off. For adults 18 and over." },
+  { id: "crosshatch", name: "Crosshatch", icon: crosshatch, status: "In development", platforms: ["mac"], chips: ["Mac"],
+    desc: "Make your own comic book. Take a story from plan to script to finished pages, keep track of how every character and place should look, and approve each page before it goes into the issue." }
 ];
 
 export const heroIcons = [cue, cadence, prism, sentinel, refract, trace];

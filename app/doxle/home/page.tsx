@@ -5,7 +5,7 @@ import doxleD from "@/components/doxle/doxle-d-128.png";
 import appleIcon from "@/components/doxle/apple-touch-icon.png";
 import ogImage from "@/components/doxle/og-doxle.png";
 import { doxleIcons } from "@/lib/doxle-meta";
-import { apps, extensions, faq, heroIcons } from "@/lib/doxle-catalog";
+import { apps, creationSuite, extensions, faq, heroIcons } from "@/lib/doxle-catalog";
 import { doxleAppSignIn, doxlePilotHref, doxleSiteOrigin, doxleSupportEmail, doxleSupportHref } from "@/lib/doxle-contact";
 
 // Served only on www.doxleapps.com/ (see scripts/build-public-site.mjs). Mockup: claude.ai artifact MbN6s9D9T5PFJnXE8LmWYA.
@@ -57,7 +57,7 @@ export default function DoxleHomePage() {
         <div className={s.heroArt} aria-hidden="true">{heroIcons.map((icon, i) => <img key={i} src={icon.src} alt="" width={120} height={120} />)}</div>
       </section>
 
-      <DoxleCatalog extensions={extensions} apps={apps} />
+      <DoxleCatalog extensions={extensions} apps={apps} creationSuite={creationSuite} />
 
       <section id="access" className={`${s.wrap} ${s.section}`} aria-labelledby="access-title">
         <h2 id="access-title">Get access</h2>
