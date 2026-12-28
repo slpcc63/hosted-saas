@@ -57,3 +57,9 @@ existing table is touched. Tested locally (Dec 17) on an empty PostgreSQL 16 dat
 in order, and the table rules refused a fourth shift, a repeated shift slot, a weekday outside 0–6, an
 object on a guidance item, "couldn't get to it" without a note, an unknown clock-out level, and deleting
 a checklist item that a past run still uses.
+
+## 0005_subscription_access_dates.sql
+
+Adds two empty dates to `subscriptions`: `access_ends_at` (cancelled plans and time-limited free levels) and
+`past_due_since` (start of the payment grace period). Anyone already past due starts their grace period when
+it runs. The access check still works before it has run, but Stripe updates can't be saved until it has.

@@ -1,11 +1,15 @@
 import { redirect } from "next/navigation";
 
 import { requireCurrentCustomer } from "@/packages/identity/customers";
-import { getPublishedSubscriptionPlans } from "@/packages/billing/products";
 import { getPublicRouting } from "@/lib/request-routing";
 import { ensureSeedCatalog } from "@/lib/seed";
-import { getStripeCheckoutSession, isStripeConfigured } from "@/packages/billing/stripe";
-import { upsertStripeSubscriptionForCustomer } from "@/packages/billing/subscriptions";
+import { db } from "@/lib/db";
+import {
+  getStripeCheckoutSession,
+  getStripeSubscription,
+  isStripeConfigured
+} from "@/packages/billing/stripe";
+import { syncStripeSubscription } from "@/packages/billing/stripe-sync";
 
 type BillingSuccessPageProps = {
   searchParams?: Promise<{
@@ -27,7 +31,6 @@ export default async function BillingSuccessPage({ searchParams }: BillingSucces
   await ensureSeedCatalog();
 
   const checkoutSession = await getStripeCheckoutSession(sessionId);
-  const planId = checkoutSession.metadata?.planId;
   const stripeSubscriptionId = checkoutSession.subscription;
   const checkoutBelongsToCustomer =
     Boolean(customer.stripeCustomerId) &&
@@ -36,22 +39,20 @@ export default async function BillingSuccessPage({ searchParams }: BillingSucces
   const checkoutIsPaid =
     checkoutSession.status === "complete" && checkoutSession.payment_status === "paid";
 
-  if (!planId || !stripeSubscriptionId || !checkoutBelongsToCustomer || !checkoutIsPaid) {
+  if (!stripeSubscriptionId || !checkoutBelongsToCustomer || !checkoutIsPaid) {
     redirect(`${redirectTo}?error=stripe_checkout_failed`);
   }
 
-  const plans = await getPublishedSubscriptionPlans();
-  const plan = plans.find((entry) => entry.planId === planId);
+  // Records what Stripe says now, so reopening an old success link can't switch a cancelled plan
+  // back on. Stripe's own update normally arrives too; whichever is second changes nothing.
+  const result = await syncStripeSubscription(db, getStripeSubscription, stripeSubscriptionId);
 
-  if (!plan) {
+  if (result.outcome === "plan_missing") {
     redirect(`${redirectTo}?error=stripe_plan_missing`);
   }
 
-  await upsertStripeSubscriptionForCustomer({
-    customerId: customer.id,
-    planId,
-    stripeSubscriptionId
-  });
+  const started =
+    result.outcome === "saved" && (result.status === "active" || result.status === "trialing");
 
-  redirect(`${redirectTo}?saved=subscription`);
+  redirect(`${redirectTo}?${started ? "saved=subscription" : "error=stripe_checkout_failed"}`);
 }
