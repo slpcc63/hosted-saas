@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 
 import { getCalendarSinkAccessState } from "@/lib/calendar-sink-access";
+import { hasCadenceAccess } from "@/lib/cadence-access";
 import { getSquareCalendarSinkSubscription } from "@/lib/square-calendar-sink";
 import { CopyFeedButton } from "./copy-feed-button";
 
@@ -24,11 +25,15 @@ export default async function EmployeeSubscriptionPage({ params }: EmployeeSubsc
     headers()
   ]);
 
-  const accessState = getCalendarSinkAccessState(settings);
+  const feedState = getCalendarSinkAccessState(settings);
 
-  if (accessState === "not_found" || !settings) {
+  if (feedState === "not_found" || !settings) {
     notFound();
   }
+
+  // Subscribers only: without an active Cadence subscription the page shows the paused wording.
+  const accessState =
+    feedState === "active" && !(await hasCadenceAccess(settings.customerId)) ? "paused" : feedState;
 
   const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "app.slpcc63.com";
   const protocol = requestHeaders.get("x-forwarded-proto") ?? "https";

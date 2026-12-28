@@ -3,6 +3,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 
 import { getCalendarSinkAccessState } from "@/lib/calendar-sink-access";
+import { hasCadenceAccess } from "@/lib/cadence-access";
 import { db } from "@/lib/db";
 import {
   getSquareConnection,
@@ -246,6 +247,7 @@ export async function getSquareCalendarSinkOverview(customerId: string) {
     getActiveSubscriptionForProduct({ customerId, productSlug: pluginId })
   ]);
   const textingEntitled = Boolean(subscription?.textingEnabled);
+  const hasAccess = Boolean(subscription);
 
   if (!connection) {
     return {
@@ -255,6 +257,7 @@ export async function getSquareCalendarSinkOverview(customerId: string) {
       feeds: buildEmployeeFeeds({ deliveries, settings }),
       settings: settings[0] ?? null,
       teamMembers: [],
+      hasAccess,
       textingEntitled,
       textingPlanName: subscription?.planName ?? null,
       upcomingShifts: [],
@@ -274,6 +277,7 @@ export async function getSquareCalendarSinkOverview(customerId: string) {
       feeds: buildEmployeeFeeds({ deliveries, settings }),
       settings: settings[0] ?? null,
       teamMembers: [],
+      hasAccess,
       textingEntitled,
       textingPlanName: subscription?.planName ?? null,
       upcomingShifts: [],
@@ -312,6 +316,7 @@ export async function getSquareCalendarSinkOverview(customerId: string) {
       feeds,
       settings: settings[0] ?? null,
       teamMembers,
+      hasAccess,
       textingEntitled,
       textingPlanName: subscription?.planName ?? null,
       upcomingShifts,
@@ -329,6 +334,7 @@ export async function getSquareCalendarSinkOverview(customerId: string) {
       feeds: buildEmployeeFeeds({ deliveries, settings }),
       settings: settings[0] ?? null,
       teamMembers: [],
+      hasAccess,
       textingEntitled,
       textingPlanName: subscription?.planName ?? null,
       upcomingShifts: [],
@@ -583,6 +589,11 @@ export async function getSquareCalendarSinkFeed(feedToken: string) {
   const settings = mapSettings(result.rows[0]);
 
   if (getCalendarSinkAccessState(settings) !== "active") {
+    return null;
+  }
+
+  // Subscribers only: without an active Cadence subscription the feed answers like a paused feed.
+  if (!(await hasCadenceAccess(settings.customerId))) {
     return null;
   }
 
