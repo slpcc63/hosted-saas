@@ -20,6 +20,7 @@ import { requireCurrentCustomer } from "@/packages/identity/customers";
 
 import { isHandoffPreviewEnabled } from "../preview";
 import "./handoff-setup.css";
+import { LinkedForm } from "./linked-form";
 import {
   addItemAction,
   addSectionAction,
@@ -44,6 +45,8 @@ const savedMessages: Record<string, string> = {
   item_added: "Item added.",
   item_removed: "Item removed.",
   item_saved: "Item saved.",
+  form_linked: "Form saved on the item.",
+  form_unlinked: "Form unlinked.",
   moved: "Order changed.",
   section_added: "Part of the shift added.",
   section_deleted: "Part of the shift deleted.",
@@ -114,6 +117,7 @@ function ItemRow({ item, base, first, last }: { item: ChecklistItem; base: Recor
         <span className="doxle-row-name">{item.title}</span>
         <span className="doxle-row-detail">{describeWeekdays(item.weekdays)}</span>
         <span className={`doxle-chip ${item.kind === "task" ? "good" : "neutral"}`}>{item.kind === "task" ? "Checklist item" : "Reminder"}</span>
+        {item.objectType ? <span className="doxle-chip good">Has a form</span> : null}
         <span className="pill doxle-row-action">Edit</span>
       </summary>
       <div className="doxle-row-body">
@@ -129,6 +133,7 @@ function ItemRow({ item, base, first, last }: { item: ChecklistItem; base: Recor
             <button className="pill primary pill-button" type="submit">Save item</button>
           </div>
         </form>
+        <LinkedForm base={base} item={item} />
         <div className="handoff-row-tools">
           <MoveButtons action={moveItemAction} base={base} first={first} id={item.id} idName="itemId" last={last} />
           <details className="handoff-danger">

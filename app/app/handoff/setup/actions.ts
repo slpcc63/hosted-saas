@@ -13,8 +13,10 @@ import {
   loadExample,
   moveItem,
   moveSection,
+  findObjectType,
   removeItem,
   SetupError,
+  setItemObject,
   updateItem,
   updateSection,
   updateShift,
@@ -104,4 +106,14 @@ export async function moveItemAction(formData: FormData) {
 
 export async function removeItemAction(formData: FormData) {
   await change(formData, "item_removed", (customerId) => removeItem(query, customerId, text(formData, "itemId")));
+}
+
+export async function setItemObjectAction(formData: FormData) {
+  const objectType = text(formData, "objectType");
+  const definition = findObjectType(objectType);
+  // Read only the fields the object asks for. An unticked yes/no box isn't sent, so it reads as "".
+  const settings: Record<string, string> = {};
+  for (const field of definition?.settingFields ?? []) settings[field.name] = text(formData, field.name);
+  await change(formData, objectType ? "form_linked" : "form_unlinked", (customerId) =>
+    setItemObject(query, customerId, text(formData, "itemId"), objectType || null, settings));
 }
