@@ -1,4 +1,4 @@
-const fallbackCalendarSinkReplyToEmail = "support@slpcc63.com";
+const fallbackCalendarSinkReplyToEmail = "support@doxleapps.com";
 
 export function getCalendarSinkReplyToEmail(env: NodeJS.ProcessEnv = process.env) {
   return (
