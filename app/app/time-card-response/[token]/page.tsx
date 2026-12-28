@@ -5,6 +5,7 @@ import {
   submitTimeCardEmployeeResponseAction
 } from "@/app/app/actions";
 import { SiteHeader } from "@/components/site-header";
+import { getSmsConsentDisclosure } from "@/lib/sms-campaign";
 import { getPublicTimeCardConfirmationRequest } from "@/lib/time-card-email-workflow";
 
 type EmployeeResponsePageProps = {
@@ -25,6 +26,7 @@ export default async function EmployeeResponsePage({
   }
 
   const expired = request.tokenExpiresAt.getTime() <= Date.now();
+  const consent = getSmsConsentDisclosure();
   const canRespond = request.status === "pending" && !expired;
   const responseLabel = request.responseCode === "a"
     ? "Did not work"
@@ -178,13 +180,9 @@ export default async function EmployeeResponsePage({
                     <label className="consent-checkbox">
                       <input name="smsConsent" required type="checkbox" />
                       <span>
-                        I agree to receive recurring SLPCC63 Time Card Manager texts
-                        about weekly time confirmations, reminders, and response receipts
-                        at the number provided. Message frequency varies, typically 1–3
-                        messages per week. Message and data rates may apply. Consent is not
-                        a condition of employment. Reply <strong>STOP</strong> to opt out or
-                        <strong> HELP</strong> for help. View the <a href="/terms">Terms</a>
-                        {" "}and <a href="/privacy">Privacy Policy</a>.
+                        {consent.lead} Reply <strong>STOP</strong> to opt out or
+                        <strong> HELP</strong> for help. View the <a href={consent.termsHref}>Terms</a>
+                        {" "}and <a href={consent.privacyHref}>Privacy Policy</a>.
                       </span>
                     </label>
                     <button className="pill primary pill-button" type="submit">

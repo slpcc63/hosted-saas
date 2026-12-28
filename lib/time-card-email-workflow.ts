@@ -4,7 +4,8 @@ import { createHash, randomBytes } from "node:crypto";
 
 import { db } from "@/lib/db";
 import { dateColumnToText } from "@/lib/time-card-date-column";
-import { getAppOrigin, getSmsLinkOrigin } from "@/lib/deployment";
+import { getAppOrigin } from "@/lib/deployment";
+import { buildConfirmationSms, getCampaignSmsLinkOrigin, getSmsCampaign } from "@/lib/sms-campaign";
 import { sendTransactionalEmail } from "@/lib/email";
 import { getValidSquareConnection } from "@/lib/square-connections";
 import { hasSquareScopes, searchSquareTeamMembers } from "@/lib/square";
@@ -12,7 +13,6 @@ import { parseEmployeeTimeResponse } from "@/lib/time-card-response-parser";
 import { getActiveSubscriptionForProduct } from "@/packages/billing/subscriptions";
 import { isTimeCardSmsLive, sendTwilioMessage } from "@/lib/twilio";
 import {
-  buildTimeCardConfirmationSmsBody,
   classifySmsKeyword
 } from "@/lib/twilio-webhook";
 import {
@@ -560,7 +560,7 @@ async function sendTimeCardConfirmationSms(input: {
   responseUrl: string;
   to: string;
 }) {
-  const messageBody = buildTimeCardConfirmationSmsBody({
+  const messageBody = buildConfirmationSms({
     companyName: input.companyName,
     reminder: input.reminder,
     responseUrl: input.responseUrl
@@ -715,7 +715,7 @@ export async function createAndSendTimeCardConfirmationRequest(input: {
     (typeof employee.company_name === "string" && employee.company_name.trim()) ||
     (typeof employee.contact_name === "string" && employee.contact_name.trim()) ||
     "Your employer";
-  const responseUrl = `${getSmsLinkOrigin()}/app/time-card-response/${encodeURIComponent(token)}`;
+  const responseUrl = `${getCampaignSmsLinkOrigin()}/app/time-card-response/${encodeURIComponent(token)}`;
 
   await db.query(
     `insert into public.time_card_confirmation_audit_events (
@@ -846,7 +846,7 @@ export async function resendTimeCardConfirmationRequest(input: {
   const periodStart = dateColumnToText(request.period_start);
   const periodEnd = dateColumnToText(request.period_end);
   const employeeName = String(request.employee_name);
-  const responseUrl = `${getSmsLinkOrigin()}/app/time-card-response/${encodeURIComponent(token)}`;
+  const responseUrl = `${getCampaignSmsLinkOrigin()}/app/time-card-response/${encodeURIComponent(token)}`;
 
   const claimResult = await db.query(
      `update public.time_card_confirmation_requests
@@ -1066,7 +1066,7 @@ export async function saveTimeCardEmployeeSmsConsent(input: {
         request.id,
         request.customer_id,
         request.employee_name,
-        JSON.stringify({ phoneLastFour: phone.slice(-4), source: "secure_time_confirmation" })
+        JSON.stringify({ campaign: getSmsCampaign(), phoneLastFour: phone.slice(-4), source: "secure_time_confirmation" })
       ]
     );
     await client.query("commit");
