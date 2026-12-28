@@ -134,7 +134,7 @@ export default async function SubscriptionsPage({ searchParams }: SubscriptionsP
                         </div>
                       ) : null}
                     </div>
-                    <div className="subscription-actions">
+                    <div className="doxle-form-actions">
                       {subscription.productSlug === "square-time-card-manager" ? (
                         <a className="pill primary" href={timeCardManagerPath}>
                           Open Sentinel

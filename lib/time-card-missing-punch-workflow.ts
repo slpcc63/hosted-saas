@@ -179,7 +179,7 @@ async function sendSpecificMissingPunchRequest(input: {
   const kindLabel = row.kind === "missing_clock_in" ? "clock-in" : "clock-out";
   let delivered = false;
 
-  const emailTo = emailRecipient(mode, row.email);
+  const emailTo = emailRecipient(mode, row.email, row.display_name);
   if (emailTo) {
     try {
       await sendSentinelEmail({
@@ -197,7 +197,7 @@ async function sendSpecificMissingPunchRequest(input: {
     }
   }
 
-  const textTo = textRecipient(mode, { phone: row.phone, smsConsentStatus: row.sms_consent_status });
+  const textTo = textRecipient(mode, { name: row.display_name, phone: row.phone, smsConsentStatus: row.sms_consent_status });
   if (textTo) {
     try {
       const body = buildMissingPunchSmsBody({
@@ -368,7 +368,7 @@ async function sendWeeklyDigest(input: {
   const responseUrl = `${getSmsLinkOrigin()}/app/time-card-digest/${encodeURIComponent(token)}`;
   const companyName = String(employee.company_name || employee.contact_name || "Your employer");
   let delivered = false;
-  const emailTo = emailRecipient(mode, employee.email);
+  const emailTo = emailRecipient(mode, employee.email, employee.display_name);
   if (emailTo) {
     await sendSentinelEmail({
       customerId: input.customerId,
@@ -381,7 +381,7 @@ async function sendWeeklyDigest(input: {
     });
     delivered = true;
   }
-  const textTo = textRecipient(mode, { phone: employee.phone, smsConsentStatus: employee.sms_consent_status });
+  const textTo = textRecipient(mode, { name: employee.display_name, phone: employee.phone, smsConsentStatus: employee.sms_consent_status });
   if (textTo) {
     const body = buildWeeklyMissingPunchDigestSmsBody({ companyName, count: input.missingPunchIds.length, responseUrl });
     await sendSentinelText({

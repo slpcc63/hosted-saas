@@ -797,7 +797,7 @@ export async function createAndSendTimeCardConfirmationRequest(input: {
     throw error;
   }
 
-  const textTo = textRecipient(mode, { phone: employee.phone, smsConsentStatus: employee.sms_consent_status });
+  const textTo = textRecipient(mode, { name: employee.display_name, phone: employee.phone, smsConsentStatus: employee.sms_consent_status });
 
   if (textTo) {
     await sendTimeCardConfirmationSms({
@@ -935,6 +935,7 @@ export async function resendTimeCardConfirmationRequest(input: {
   }
 
   const textTo = textRecipient(await getSentinelDeliveryMode(input.customerId), {
+    name: request.employee_name,
     phone: request.phone,
     smsConsentStatus: request.sms_consent_status
   });

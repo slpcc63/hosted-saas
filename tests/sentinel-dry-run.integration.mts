@@ -109,14 +109,14 @@ beforeEach(async () => {
 const fullOutbox = [
   "email/manager_summary/manager@example.test",
   "email/missed_clock_out/manager@example.test",
-  "email/missing_punch/No email on file yet",
+  "email/missing_punch/Lee Chan (no email on file yet)",
   "email/missing_punch/sam@example.test",
-  "email/weekly_catch_up/No email on file yet",
+  "email/weekly_catch_up/Lee Chan (no email on file yet)",
   "email/weekly_catch_up/sam@example.test",
   "text/missing_punch/+15555550100",
-  "text/missing_punch/No mobile number on file yet",
+  "text/missing_punch/Lee Chan (no mobile number on file yet)",
   "text/weekly_catch_up/+15555550100",
-  "text/weekly_catch_up/No mobile number on file yet"
+  "text/weekly_catch_up/Lee Chan (no mobile number on file yet)"
 ];
 
 async function dryRunWithOneContact() {

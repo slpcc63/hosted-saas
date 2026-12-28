@@ -118,7 +118,7 @@ export default async function FreeLevelsPage({
                       <td>{account.grantedAt ? formatDate(account.grantedAt) : ""}</td>
                       <td>{account.endsAt ? formatDate(account.endsAt) : "When you end it"}</td>
                       <td className="doxle-table-action">
-                        <div className="subscription-actions">
+                        <div className="doxle-form-actions">
                           {account.level === "dry_run" ? (
                             <form action={startFreeLevelAction}>
                               <input name="redirectTo" type="hidden" value={redirectTo} />

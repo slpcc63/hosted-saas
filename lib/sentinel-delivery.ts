@@ -43,8 +43,6 @@ export type SentinelOutboxMessage = {
   subject: string | null;
 };
 
-const noEmailYet = "No email on file yet";
-const noPhoneYet = "No mobile number on file yet";
 
 export async function getSentinelLevel(customerId: string): Promise<{
   accessEndsAt: Date | null;
@@ -143,15 +141,15 @@ async function requireSendingMode(customerId: string) {
 
 // Who a message goes to, or null when it should not be sent on that channel. Dry Run also shows
 // messages to people whose email or mobile number is still missing.
-export function emailRecipient(mode: SentinelDeliveryMode, email: unknown) {
+export function emailRecipient(mode: SentinelDeliveryMode, email: unknown, name: unknown) {
   if (typeof email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return email;
-  return mode === "dry_run" ? noEmailYet : null;
+  return mode === "dry_run" ? `${name} (no email on file yet)` : null;
 }
 
-export function textRecipient(mode: SentinelDeliveryMode, contact: { phone: unknown; smsConsentStatus: unknown }) {
+export function textRecipient(mode: SentinelDeliveryMode, contact: { name: unknown; phone: unknown; smsConsentStatus: unknown }) {
   const phone = typeof contact.phone === "string" && contact.phone ? contact.phone : null;
   if (mode === "dry_run") {
-    return contact.smsConsentStatus === "opted_out" ? null : phone ?? noPhoneYet;
+    return contact.smsConsentStatus === "opted_out" ? null : phone ?? `${contact.name} (no mobile number on file yet)`;
   }
   return isTimeCardSmsLive() && contact.smsConsentStatus === "opted_in" ? phone : null;
 }
