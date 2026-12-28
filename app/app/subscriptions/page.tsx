@@ -85,7 +85,7 @@ export default async function SubscriptionsPage({ searchParams }: SubscriptionsP
                         <h2>{subscription.productTitle}</h2>
                         <p>{subscription.planName ?? "Plan being set up"}</p>
                       </div>
-                      <span className="status-chip">{sentenceCase(subscription.status)}</span>
+                      <span className="status-chip">{sentenceCase(subscription.status.replaceAll("_", " "))}</span>
                     </div>
                     <PaymentNotice subscription={subscription} />
                     <div className="stat-row compact">
