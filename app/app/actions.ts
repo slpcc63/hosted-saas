@@ -12,6 +12,7 @@ import {
   setStripeCustomerId,
   upsertCustomerProfile
 } from "@/packages/identity/customers";
+import { blocksNewCheckout } from "@/packages/billing/access-rule";
 import { createProduct, getPublishedSubscriptionPlans } from "@/packages/billing/products";
 import {
   createStripeBillingPortalSession,
@@ -33,6 +34,7 @@ import {
 } from "@/lib/square-time-card-manager";
 import {
   getActiveSubscriptionForProduct,
+  getSubscriptionsForCustomer,
   updateSubscriptionCustomSettings
 } from "@/packages/billing/subscriptions";
 import {
@@ -161,6 +163,12 @@ export async function subscribeToPlanAction(formData: FormData) {
 
   if (!plan?.stripePriceLookupKey) {
     redirect(`${redirectTo}?error=stripe_plan_missing`);
+  }
+
+  const subscriptions = await getSubscriptionsForCustomer(customer.id);
+
+  if (subscriptions.some((entry) => entry.productId === plan.productId && blocksNewCheckout(entry))) {
+    redirect(`${redirectTo}?error=already_subscribed`);
   }
 
   let stripeCustomerId = customer.stripeCustomerId;
