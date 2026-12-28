@@ -68,7 +68,7 @@ export const seedProducts: SeedProduct[] = [
   },
   {
     title: "Cadence",
-    slug: "square-calendar-sync",
+    slug: "square-calendar-sink",
     category: "square_plugin",
     platform: "Square",
     pricingModel: "subscription",

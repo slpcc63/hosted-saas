@@ -113,7 +113,7 @@ test("delivery plan: setup link is the base plus the encoded token, email is tri
 test("reply-to order today: Cadence setting, then support setting, then the built-in fallback", () => {
   assert.equal(getCalendarSinkReplyToEmail({ CALENDAR_SINK_REPLY_TO_EMAIL: " A@X.TEST ", NEXT_PUBLIC_SUPPORT_EMAIL: "b@x.test" } as never), "a@x.test");
   assert.equal(getCalendarSinkReplyToEmail({ NEXT_PUBLIC_SUPPORT_EMAIL: "B@X.TEST" } as never), "b@x.test");
-  assert.equal(getCalendarSinkReplyToEmail({} as never), "support@slpcc63.com");
+  assert.equal(getCalendarSinkReplyToEmail({} as never), "support@doxleapps.com");
 });
 
 test("feed responses are never cached", () => {
@@ -148,9 +148,11 @@ test("feed window and data today: 7 days back, 62 days ahead, coworkers from the
 test("invitation email wording today (subject and text version)", async () => {
   const delivery = await source("lib/square-calendar-sink-delivery.ts");
   assert.match(delivery, /const subject = `\$\{companyName\}: add your work schedule`;/);
+  assert.match(delivery, /const senderName = `\$\{companyName\} via Doxle`;/);
+  assert.doesNotMatch(delivery, /SLPCC63/);
   for (const line of [
     "`${companyName} created a private, read-only calendar for your published Square shifts.`",
-    "\"You do not need an SLPCC63 account. Open the page and set up your calendar once.\"",
+    "\"You do not need a Doxle account. Open the page and set up your calendar once.\"",
     "`Open your private setup page: ${setupUrl}`",
     "\"Do not forward this link. Anyone with it can view your work schedule.\"",
     "\"Schedule changes must still be made in Square. The subscribed calendar is read-only.\""
