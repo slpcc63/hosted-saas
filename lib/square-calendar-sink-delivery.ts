@@ -61,7 +61,7 @@ export async function distributeSquareCalendarSinkFeeds(input: {
 }) {
   const result = emptyResult(input.created.length);
   const companyName = input.customer.companyName?.trim() || "Your employer";
-  const senderName = `${companyName} via SLPCC63`;
+  const senderName = `${companyName} via Doxle`;
 
   for (const { feed, teamMember } of input.created) {
     const plan = getCalendarSinkDeliveryPlan({
@@ -105,7 +105,7 @@ export async function distributeSquareCalendarSinkFeeds(input: {
           ${escapeHtml(companyName)} created a private, read-only calendar for your
           published Square shifts.
         </p>
-        <p>You do not need an SLPCC63 account. Open the page and set up your calendar once.</p>
+        <p>You do not need a Doxle account. Open the page and set up your calendar once.</p>
         <p>
           <a href="${escapeHtml(setupUrl)}" style="display: inline-block; padding: 12px 18px; border-radius: 999px; background: #111111; color: #ffffff; text-decoration: none;">
             Open your private setup page
@@ -119,7 +119,7 @@ export async function distributeSquareCalendarSinkFeeds(input: {
       `Hello ${employeeName},`,
       "",
       `${companyName} created a private, read-only calendar for your published Square shifts.`,
-      "You do not need an SLPCC63 account. Open the page and set up your calendar once.",
+      "You do not need a Doxle account. Open the page and set up your calendar once.",
       "",
       `Open your private setup page: ${setupUrl}`,
       "",
