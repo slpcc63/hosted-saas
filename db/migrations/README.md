@@ -71,9 +71,9 @@ Handoff build step 3b: four new, empty tables (`handoff_staff`, `handoff_staff_c
 cookies are stored only as hashes. Until it is applied, the Handoff team and staff pages show an error;
 nothing else depends on it. Tested locally (Dec 28) on an empty PostgreSQL 16 database: 0001–0006
 applied in order.
-## 0007_handoff_square_connection.sql
+## 0008_handoff_square_connection.sql
 
 Handoff build step 3c: lets `square_connections` and `square_plugin_installations` store the product id
 `square-handoff`, so Handoff has its own Square connection like Cadence and Sentinel. It only replaces the two
 `plugin_id` check rules with the same rules plus one value; no rows change. (0005 is Stripe, 0006 is Handoff
-staff sign-in.)
+staff sign-in, 0007 is Sentinel free levels.)
