@@ -8,12 +8,13 @@ import {
   subscribeToPlanAction
 } from "@/app/app/actions";
 import { requireCurrentCustomer } from "@/packages/identity/customers";
+import { blocksNewCheckout, getPaymentGraceEnd } from "@/packages/billing/access-rule";
 import { getPublishedSubscriptionPlans } from "@/packages/billing/products";
 import { getPublicRouting } from "@/lib/request-routing";
 import { doxleSupportEmail, doxleSupportHref } from "@/lib/doxle-brand";
 import { ensureSeedCatalog } from "@/lib/seed";
 import { isStripeConfigured } from "@/packages/billing/stripe";
-import { getSubscriptionsForCustomer } from "@/packages/billing/subscriptions";
+import { getSubscriptionsForCustomer, type CustomerSubscription } from "@/packages/billing/subscriptions";
 
 export const metadata: Metadata = { title: "Subscriptions" };
 
@@ -35,7 +36,9 @@ export default async function SubscriptionsPage({ searchParams }: SubscriptionsP
   const availablePlans = await getPublishedSubscriptionPlans();
   const stripeEnabled = isStripeConfigured();
   const params = await searchParams;
-  const activeProductIds = new Set(subscriptions.map((subscription) => subscription.productId));
+  const activeProductIds = new Set(
+    subscriptions.filter(blocksNewCheckout).map((subscription) => subscription.productId)
+  );
   const timeCardManagerPath = routing.appHost ? "/time-card-manager" : "/app/time-card-manager";
 
   return (
@@ -60,6 +63,9 @@ export default async function SubscriptionsPage({ searchParams }: SubscriptionsP
             {params?.error === "stripe_plan_missing" ? (
               <p className="form-error">That plan can&apos;t be bought online yet. Email support and we&apos;ll set it up with you.</p>
             ) : null}
+            {params?.error === "already_subscribed" ? (
+              <p className="form-error">You already have a plan for this product. Use &quot;Manage billing in Stripe&quot; to change it.</p>
+            ) : null}
             {params?.error === "stripe_checkout_failed" ? (
               <p className="form-error">Checkout didn&apos;t finish, and you weren&apos;t charged for a new plan. Please try again.</p>
             ) : null}
@@ -79,18 +85,18 @@ export default async function SubscriptionsPage({ searchParams }: SubscriptionsP
                         <h2>{subscription.productTitle}</h2>
                         <p>{subscription.planName ?? "Plan being set up"}</p>
                       </div>
-                      <span className="status-chip">{sentenceCase(subscription.status)}</span>
+                      <span className="status-chip">{sentenceCase(subscription.status.replaceAll("_", " "))}</span>
                     </div>
+                    <PaymentNotice subscription={subscription} />
                     <div className="stat-row compact">
                       <div className="stat">
                         <strong>Billing</strong>
                         {sentenceCase(subscription.billingStatus.replaceAll("_", " "))}
                       </div>
                       <div className="stat">
-                        <strong>Renewal</strong>
-                        {subscription.renewalDate
-                          ? subscription.renewalDate.toLocaleDateString()
-                          : "Not scheduled"}
+                        <strong>{subscription.accessEndsAt ? "Ends" : "Renewal"}</strong>
+                        {(subscription.accessEndsAt ?? subscription.renewalDate)?.toLocaleDateString() ??
+                          "Not scheduled"}
                       </div>
                       <div className="stat">
                         <strong>Auto renew</strong>
@@ -205,6 +211,26 @@ export default async function SubscriptionsPage({ searchParams }: SubscriptionsP
       <AppFooter />
     </>
   );
+}
+
+function PaymentNotice({ subscription }: { subscription: CustomerSubscription }) {
+  const graceEnd = getPaymentGraceEnd(subscription);
+
+  if (graceEnd && graceEnd > new Date()) {
+    return (
+      <p className="form-error">
+        Your last payment didn&apos;t go through. Update your card in Stripe by{" "}
+        {graceEnd.toLocaleDateString()} to keep using {subscription.productTitle}.
+      </p>
+    );
+  }
+
+  return graceEnd || subscription.status === "unpaid" ? (
+    <p className="form-error">
+      {subscription.productTitle} is paused because a payment didn&apos;t go through. Update your card
+      in Stripe to switch it back on.
+    </p>
+  ) : null;
 }
 
 function sentenceCase(text: string) {
