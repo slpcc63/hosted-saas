@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { AccountActions } from "@/components/auth/account-actions";
 import { AppFooter } from "@/components/doxle/app-footer";
 import { PageHeader } from "@/components/doxle/page-header";
 import { SiteHeader } from "@/components/site-header";
 import { saveCustomerProfileAction } from "@/app/app/actions";
+import { whyAccountIsKept } from "@/packages/identity/account-lifecycle";
 import { requireCurrentCustomer } from "@/packages/identity/customers";
 import { getPublicRouting } from "@/lib/request-routing";
 import { doxleSupportEmail, doxleSupportHref } from "@/lib/doxle-brand";
@@ -19,8 +21,9 @@ type AccountPageProps = {
 export default async function AccountPage({ searchParams }: AccountPageProps) {
   const routing = await getPublicRouting();
   const redirectTo = routing.appHost ? "/account" : "/app/account";
-  const { customer } = await requireCurrentCustomer(redirectTo);
+  const { customer, session } = await requireCurrentCustomer(redirectTo);
   const params = await searchParams;
+  const keptReason = await whyAccountIsKept(session.user.id);
 
   return (
     <>
@@ -79,6 +82,7 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
             </p>
           </aside>
         </div>
+        <AccountActions email={session.user.email} emailVerified={session.user.emailVerified} keptReason={keptReason} returnPath={redirectTo} />
       </main>
       <AppFooter />
     </>

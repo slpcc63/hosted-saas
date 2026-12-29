@@ -7,12 +7,15 @@ import { authClient } from "@/packages/identity/auth-client";
 import { runGoogleSignIn } from "@/packages/identity/google-sign-in";
 
 type AuthFormProps = {
+  // Signing in for one of the Doxle creative apps ("Login with Doxle"). Google sign-in is left out there until it
+  // has been tried with that flow.
+  forApp?: boolean;
   googleEnabled: boolean;
   nextPath: string;
   resetPath: string;
 };
 
-export function AuthForm({ googleEnabled, nextPath, resetPath }: AuthFormProps) {
+export function AuthForm({ forApp = false, googleEnabled, nextPath, resetPath }: AuthFormProps) {
   const [mode, setMode] = useState<"forgot-password" | "sign-in" | "sign-up">("sign-in");
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -82,6 +85,11 @@ export function AuthForm({ googleEnabled, nextPath, resetPath }: AuthFormProps) 
       }
 
       setStatusMessage(mode === "sign-up" ? "Account created. Redirecting..." : "Signed in. Redirecting...");
+      // For an app's sign-in, the answer names where to go next (back to the app), and the client goes there itself.
+      const next = response.data as { redirect?: boolean; url?: string } | null;
+      if (next?.redirect && next.url) {
+        return;
+      }
       window.location.assign(nextPath);
     } catch (authError) {
       setError(
@@ -95,7 +103,7 @@ export function AuthForm({ googleEnabled, nextPath, resetPath }: AuthFormProps) 
 
   return (
     <div>
-      {googleEnabled && mode !== "forgot-password" ? (
+      {googleEnabled && !forApp && mode !== "forgot-password" ? (
         <>
           <button
             className="pill social-button"

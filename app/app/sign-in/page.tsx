@@ -14,6 +14,7 @@ export const metadata: Metadata = { title: "Sign in" };
 type SignInPageProps = {
   searchParams?: Promise<{
     next?: string;
+    sig?: string;
   }>;
 };
 
@@ -30,6 +31,8 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
   }
 
   const params = await searchParams;
+  // "Login with Doxle" from one of the creative apps: the sign-in request arrives signed, with a "sig".
+  const forApp = Boolean(params?.sig);
   const nextPath = getSafeLocalRedirect(params?.next, routing.dashboardPath);
   const resetPath = routing.appHost ? "/reset-password" : "/app/reset-password";
 
@@ -39,12 +42,21 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
       <main className="shell auth-page doxle-auth-page">
         <article className="dashboard-card auth-card doxle-auth-card">
           <h1>Sign in to Doxle</h1>
-          <p>
-            Owners and managers sign in here to set up Cadence and Sentinel for their
-            Square business. Employees don&apos;t need an account: use the private link
-            your manager sent you.
-          </p>
+          {forApp ? (
+            <p>
+              Sign in with your Doxle account to use it in the Doxle creative apps. You&apos;ll go
+              back to the app afterwards. The apps need a confirmed email: you can confirm yours
+              on the Account page.
+            </p>
+          ) : (
+            <p>
+              Owners and managers sign in here to set up Cadence and Sentinel for their
+              Square business. Employees don&apos;t need an account: use the private link
+              your manager sent you.
+            </p>
+          )}
           <AuthForm
+            forApp={forApp}
             googleEnabled={googleEnabled}
             nextPath={nextPath}
             resetPath={resetPath}
