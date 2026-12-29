@@ -63,3 +63,10 @@ a checklist item that a past run still uses.
 Adds two empty dates to `subscriptions`: `access_ends_at` (cancelled plans and time-limited free levels) and
 `past_due_since` (start of the payment grace period). Anyone already past due starts their grace period when
 it runs. The access check still works before it has run, but Stripe updates can't be saved until it has.
+
+## 0007_sentinel_dry_run_outbox.sql
+
+One new, empty table, `sentinel_outbox_messages`: what Sentinel would have sent for customers on the free Dry Run
+level. No existing table is touched. Until it has run, Dry Run checks fail and record nothing; live sending is
+unaffected. Preview also needs 0005 (`access_ends_at`). Run Handoff's 0006 first: the migration tool
+refuses a file older than the newest one already applied.

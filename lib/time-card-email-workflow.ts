@@ -5,12 +5,18 @@ import { createHash, randomBytes } from "node:crypto";
 import { db } from "@/lib/db";
 import { dateColumnToText } from "@/lib/time-card-date-column";
 import { getAppOrigin, getSmsLinkOrigin } from "@/lib/deployment";
-import { sendTransactionalEmail } from "@/lib/email";
 import { getValidSquareConnection } from "@/lib/square-connections";
 import { hasSquareScopes, searchSquareTeamMembers } from "@/lib/square";
 import { parseEmployeeTimeResponse } from "@/lib/time-card-response-parser";
 import { getActiveSubscriptionForProduct } from "@/packages/billing/subscriptions";
-import { isTimeCardSmsLive, sendTwilioMessage } from "@/lib/twilio";
+import {
+  getSentinelDeliveryMode,
+  isDryRunToken,
+  prepareSentinelAccount,
+  sendSentinelEmail,
+  sendSentinelText,
+  textRecipient
+} from "@/lib/sentinel-delivery";
 import {
   buildTimeCardConfirmationSmsBody,
   classifySmsKeyword
@@ -567,8 +573,10 @@ async function sendTimeCardConfirmationSms(input: {
   });
 
   try {
-    const result = await sendTwilioMessage({
+    const result = await sendSentinelText({
       body: messageBody,
+      customerId: input.customerId,
+      kind: input.reminder ? "confirmation_reminder" : "confirmation",
       statusCallback: `${getAppOrigin()}/api/webhooks/twilio/status`,
       to: input.to
     });
@@ -633,6 +641,8 @@ export async function createAndSendTimeCardConfirmationRequest(input: {
   if (input.periodEnd < input.periodStart) {
     throw new Error("The period end must be on or after the period start");
   }
+
+  const { mode } = await prepareSentinelAccount(input.customerId);
 
   const employeeResult = await db.query(
     `select contacts.id, contacts.customer_id, contacts.square_team_member_id,
@@ -730,7 +740,9 @@ export async function createAndSendTimeCardConfirmationRequest(input: {
   );
 
   try {
-    await sendTransactionalEmail({
+    await sendSentinelEmail({
+      customerId: input.customerId,
+      kind: "confirmation",
       to: employeeEmail,
       subject: `${companyName}: confirm your time for ${input.periodStart} through ${input.periodEnd}`,
       html: `
@@ -785,19 +797,16 @@ export async function createAndSendTimeCardConfirmationRequest(input: {
     throw error;
   }
 
-  if (
-    isTimeCardSmsLive() &&
-    employee.sms_consent_status === "opted_in" &&
-    typeof employee.phone === "string" &&
-    employee.phone
-  ) {
+  const textTo = textRecipient(mode, { name: employee.display_name, phone: employee.phone, smsConsentStatus: employee.sms_consent_status });
+
+  if (textTo) {
     await sendTimeCardConfirmationSms({
       companyName,
       customerId: input.customerId,
       employeeId: input.employeeId,
       requestId,
       responseUrl,
-      to: employee.phone
+      to: textTo
     });
   }
 
@@ -866,7 +875,9 @@ export async function resendTimeCardConfirmationRequest(input: {
   const reminderCount = Number(claimResult.rows[0].reminder_count);
 
   try {
-    await sendTransactionalEmail({
+    await sendSentinelEmail({
+      customerId: input.customerId,
+      kind: "confirmation_reminder",
       to: employeeEmail,
       subject: `${companyName}: reminder to confirm your time for ${periodStart} through ${periodEnd}`,
       idempotencyKey: `time-card-confirmation-${input.requestId}-reminder-${reminderCount}`,
@@ -923,12 +934,13 @@ export async function resendTimeCardConfirmationRequest(input: {
     throw error;
   }
 
-  if (
-    isTimeCardSmsLive() &&
-    request.sms_consent_status === "opted_in" &&
-    typeof request.phone === "string" &&
-    request.phone
-  ) {
+  const textTo = textRecipient(await getSentinelDeliveryMode(input.customerId), {
+    name: request.employee_name,
+    phone: request.phone,
+    smsConsentStatus: request.sms_consent_status
+  });
+
+  if (textTo) {
     await sendTimeCardConfirmationSms({
       companyName,
       customerId: input.customerId,
@@ -936,7 +948,7 @@ export async function resendTimeCardConfirmationRequest(input: {
       reminder: true,
       requestId: input.requestId,
       responseUrl,
-      to: request.phone
+      to: textTo
     });
   }
 }
@@ -1025,6 +1037,12 @@ export async function saveTimeCardEmployeeSmsConsent(input: {
   }
 
   const phone = normalizeUsPhone(input.phone);
+
+  // In a dry run the manager opens these links, not the employee, so a "yes" here isn't consent.
+  if (await isDryRunToken("request", input.token)) {
+    throw new Error("Text consent is not saved during a dry run");
+  }
+
   const client = await db.connect();
 
   try {
@@ -1101,6 +1119,7 @@ export async function submitTimeCardEmployeeResponse(input: {
   }
 
   const client = await db.connect();
+  let customerId = "";
   let managerEmail = "";
   let companyName = "Your team";
   let employeeName = "Employee";
@@ -1135,6 +1154,7 @@ export async function submitTimeCardEmployeeResponse(input: {
     }
 
     requestId = String(request.id);
+    customerId = String(request.customer_id);
     managerEmail = String(request.manager_email);
     employeeName = String(request.employee_name);
     companyName =
@@ -1197,7 +1217,9 @@ export async function submitTimeCardEmployeeResponse(input: {
   }
 
   try {
-    await sendTransactionalEmail({
+    await sendSentinelEmail({
+      customerId,
+      kind: "manager_reply_notice",
       to: managerEmail,
       subject: `${companyName}: ${employeeName} submitted a time confirmation`,
       html: `
@@ -1452,7 +1474,9 @@ export async function processInboundTimeCardSms(input: {
   }
 
   try {
-    await sendTransactionalEmail({
+    await sendSentinelEmail({
+      customerId: String(contact.customer_id),
+      kind: "manager_reply_notice",
       to: managerEmail,
       subject: `${companyName}: ${employeeName} submitted a time confirmation by text`,
       html: `
@@ -1669,7 +1693,9 @@ async function sendManagerOutstandingReminder(input: {
   }).join("\n");
 
   try {
-    await sendTransactionalEmail({
+    await sendSentinelEmail({
+      customerId: input.customerId,
+      kind: "manager_summary",
       to: managerEmail,
       subject: `${companyName}: ${outstanding.length} outstanding time confirmation${outstanding.length === 1 ? "" : "s"}`,
       idempotencyKey: `time-card-manager-outstanding-${String(run.id)}`,
@@ -1730,7 +1756,15 @@ export async function runTimeCardConfirmationAutomationBatch(input?: { now?: Dat
      inner join public.customer_profiles customers on customers.id = settings.customer_id
      where settings.automation_enabled = true and customers.status = 'active'`
   );
-  const settings = settingsResult.rows.map((row) => mapConfirmationSettings(row));
+  const settings: TimeCardConfirmationSettings[] = [];
+
+  for (const row of settingsResult.rows) {
+    // Dry Run accounts have their own run (runDryRunAutomationBatch).
+    if ((await prepareSentinelAccount(String(row.customer_id))).mode === "live") {
+      settings.push(mapConfirmationSettings(row));
+    }
+  }
+
   const dueSettings = settings
     .filter((settings) => isWeeklyConfirmationScheduleDue({
       now,

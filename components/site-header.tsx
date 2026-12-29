@@ -44,6 +44,7 @@ async function DoxleAppHeader() {
         <>
           <span className="doxle-menu-label">Admin</span>
           <AppNavLink href={appPath("/admin/products")}>Products</AppNavLink>
+          <AppNavLink href={appPath("/admin/free-levels")}>Dry Run and Preview</AppNavLink>
           {showTestAccess ? <AppNavLink href={appPath("/admin/test-access")}>Test access</AppNavLink> : null}
         </>
       ) : null}

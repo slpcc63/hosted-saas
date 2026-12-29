@@ -5,9 +5,9 @@ import type { CustomerProfile } from "@/packages/identity/customers";
 import {
   getDefaultManagedSenderEmail,
   parseManagedSenderLocalPart,
-  resolveManagedSenderEmail,
-  sendTransactionalEmail
+  resolveManagedSenderEmail
 } from "@/lib/email";
+import { getSentinelDeliveryMode, prepareSentinelAccount, sendSentinelEmail } from "@/lib/sentinel-delivery";
 import {
   getSquareConnection,
   getValidSquareConnection
@@ -160,6 +160,11 @@ export function isTimeCardManagerTextingLive() {
   return process.env.TIME_CARD_TEXTING_LIVE === "true";
 }
 
+// Dry Run shows texts in the Outbox before texting is switched on for real.
+export async function isTextingLiveFor(customerId: string) {
+  return isTimeCardManagerTextingLive() || (await getSentinelDeliveryMode(customerId)) === "dry_run";
+}
+
 export function isTimeCardManagerAutomationLive() {
   return Boolean(process.env.CRON_SECRET) && process.env.TIME_CARD_AUTOMATION_LIVE !== "false";
 }
@@ -274,7 +279,7 @@ function buildAlertMessage(input: {
   }
 
   if (input.delivery.textingBlockedReason === "provider_unavailable") {
-    return "Text notifications are approved in your package, but the SMS provider is not active in phase 1 yet. Email notifications remain the live delivery path for now.";
+    return "Text messages aren't switched on yet, so Sentinel sends email only for now. Texts start on their own once they are.";
   }
 
   if (input.delivery.textingBlockedReason === "texting_not_included") {
@@ -655,7 +660,7 @@ export async function evaluateTimeCardManagerDelivery(input: {
     entitlement
   });
   const requestedTextCount = input.requestedTextCount ?? 1;
-  const textingLive = isTimeCardManagerTextingLive();
+  const textingLive = await isTextingLiveFor(input.customerId);
   const textsRemaining = entitlement
     ? Math.max(entitlement.monthlyTextLimit - (usage?.textsSentCount ?? 0), 0)
     : 0;
@@ -733,8 +738,8 @@ export async function recordTimeCardManagerTextUsage(input: {
 
 export async function getTimeCardManagerOverview(customerId: string) {
   const automationLive = isTimeCardManagerAutomationLive();
-  const textingLive = isTimeCardManagerTextingLive();
-  const [settings, scheduleEntries, subscription, delivery] = await Promise.all([
+  const [textingLive, settings, scheduleEntries, subscription, delivery] = await Promise.all([
+    isTextingLiveFor(customerId),
     getOrCreateTimeCardManagerSettings(customerId),
     getTimeCardManagerScheduleEntries(customerId),
     getActiveSubscriptionForProduct({
@@ -913,6 +918,44 @@ async function getAutomationDueEntries(now: Date) {
     );
 }
 
+// Finds open time cards past the threshold and alerts the manager once for each.
+export async function alertMissedClockOuts(input: {
+  customer: Pick<CustomerProfile, "companyName" | "contactName" | "email" | "id">;
+  thresholdHours: number;
+}) {
+  const customerId = input.customer.id;
+  const candidates = await findMissedClockOutCandidatesForCustomer({
+    customerId,
+    thresholdHours: input.thresholdHours
+  });
+  const alertedTimecardIds = await getAlertedTimecardIds({
+    customerId,
+    timecardIds: candidates.map((candidate) => candidate.timecardId)
+  });
+  const unsentCandidates = candidates.filter(
+    (candidate) => !alertedTimecardIds.has(candidate.timecardId)
+  );
+
+  for (const candidate of unsentCandidates) {
+    await sendTimeCardManagerMissedClockOutEmail({
+      customer: input.customer,
+      employeeName: candidate.teamMemberName,
+      shiftDate: candidate.shiftDateLabel,
+      clockInTime: candidate.clockInTimeLabel,
+      locationName: candidate.locationName ?? undefined
+    });
+  }
+
+  if (unsentCandidates.length) {
+    await recordAlertedTimecards({
+      customerId,
+      timecardIds: unsentCandidates.map((candidate) => candidate.timecardId)
+    });
+  }
+
+  return { candidates, unsentCandidates };
+}
+
 export async function runTimeCardManagerAutomationBatch(input?: {
   now?: Date;
 }) {
@@ -945,6 +988,7 @@ export async function runTimeCardManagerAutomationBatch(input?: {
     }
 
     try {
+      await prepareSentinelAccount(entry.customer.id);
       const overview = await getTimeCardManagerOverview(entry.customer.id);
 
       if (!overview.entitlement) {
@@ -981,34 +1025,10 @@ export async function runTimeCardManagerAutomationBatch(input?: {
         continue;
       }
 
-      const candidates = await findMissedClockOutCandidatesForCustomer({
-        customerId: entry.customer.id,
+      const { candidates, unsentCandidates } = await alertMissedClockOuts({
+        customer: entry.customer,
         thresholdHours
       });
-      const alertedTimecardIds = await getAlertedTimecardIds({
-        customerId: entry.customer.id,
-        timecardIds: candidates.map((candidate) => candidate.timecardId)
-      });
-      const unsentCandidates = candidates.filter(
-        (candidate) => !alertedTimecardIds.has(candidate.timecardId)
-      );
-
-      for (const candidate of unsentCandidates) {
-        await sendTimeCardManagerMissedClockOutEmail({
-          customer: entry.customer,
-          employeeName: candidate.teamMemberName,
-          shiftDate: candidate.shiftDateLabel,
-          clockInTime: candidate.clockInTimeLabel,
-          locationName: candidate.locationName ?? undefined
-        });
-      }
-
-      if (unsentCandidates.length) {
-        await recordAlertedTimecards({
-          customerId: entry.customer.id,
-          timecardIds: unsentCandidates.map((candidate) => candidate.timecardId)
-        });
-      }
 
       const status =
         candidates.length === 0
@@ -1115,7 +1135,9 @@ export async function sendTimeCardManagerTestEmail(input: {
     "This confirms that the managed sender and email delivery path are active."
   ].join("\n");
 
-  return sendTransactionalEmail({
+  return sendSentinelEmail({
+    customerId: input.customer.id,
+    kind: "test_email",
     fromEmail: senderAddress,
     fromName: senderName,
     subject,
@@ -1195,7 +1217,9 @@ export async function sendTimeCardManagerMissedClockOutEmail(input: {
     .filter(Boolean)
     .join("\n");
 
-  return sendTransactionalEmail({
+  return sendSentinelEmail({
+    customerId: input.customer.id,
+    kind: "missed_clock_out",
     fromEmail: senderAddress,
     fromName: senderName,
     subject,

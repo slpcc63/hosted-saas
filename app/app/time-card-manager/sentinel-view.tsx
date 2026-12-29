@@ -16,6 +16,7 @@ import {
 import { ConfirmFormSubmit } from "@/components/confirm-form-submit";
 import { PageHeader } from "@/components/doxle/page-header";
 import { getManagedSenderDomain } from "@/lib/email";
+import { getOutbox, prepareSentinelAccount } from "@/lib/sentinel-delivery";
 import type { getPublicRouting } from "@/lib/request-routing";
 import {
   getTimeCardManagerOverview,
@@ -36,6 +37,7 @@ import { isTimeCardSmsLive } from "@/lib/twilio";
 import { getActiveSubscriptionForProduct } from "@/packages/billing/subscriptions";
 
 import { SentinelMessages } from "./sentinel-messages";
+import { SentinelOutbox } from "./sentinel-outbox";
 import { buildSentinelSetup } from "./sentinel-setup";
 import { type SentinelTab, sentinelTabs } from "./sentinel-tabs";
 
@@ -91,7 +93,7 @@ export async function SentinelView({
   customerId,
   query,
   routing,
-  tab
+  tab: requestedTab
 }: {
   customerId: string;
   query: SentinelQuery;
@@ -104,6 +106,11 @@ export async function SentinelView({
   const settingsReturn = sentinelPath;
   const workflowReturn = appPath("/time-card-manager/responses");
   const subscriptionsPath = appPath("/subscriptions");
+  const level = await prepareSentinelAccount(customerId);
+  const dryRun = level.mode === "dry_run";
+  const levelEnded = level.mode === "stopped";
+  const tab = requestedTab === "outbox" && !dryRun ? "inbox" : requestedTab;
+  const outbox = dryRun && tab === "outbox" ? await getOutbox(customerId) : null;
   const squareConnectHref = "/api/integrations/square/connect?plugin=square-time-card-manager";
 
   const [overview, squareStatus, employees, requests, auditEvents, runs, confirmationSettings, subscription] =
@@ -120,7 +127,7 @@ export async function SentinelView({
 
   const now = new Date();
   const automationLive = isTimeCardManagerAutomationLive();
-  const missingPunchLive = isMissingPunchWorkflowLive();
+  const missingPunchLive = dryRun || isMissingPunchWorkflowLive();
   const smsLive = isTimeCardSmsLive();
   const awaitingReview = requests.filter((request) => request.status === "responded");
   const waitingOnEmployees = requests.filter(
@@ -153,10 +160,12 @@ export async function SentinelView({
   const status = !setup.complete
     ? { label: `Setup ${setup.doneCount} of ${setup.total}`, tone: "attention" as const }
     : !subscription
-    ? { label: "No plan yet", tone: "attention" as const }
+    ? { label: levelEnded ? "Ended" : "No plan yet", tone: "attention" as const }
     : !squareReady
       ? { label: "Square needs attention", tone: "attention" as const }
-      : { label: "Plan active", tone: "good" as const };
+      : dryRun
+        ? { label: "Dry Run: nothing is sent", tone: "neutral" as const }
+        : { label: level.level === "preview" ? "Preview: live and free" : "Plan active", tone: "good" as const };
 
   return (
     <main className="shell dashboard doxle-page sentinel-page">
@@ -167,7 +176,7 @@ export async function SentinelView({
         title="Sentinel"
       >
         <nav aria-label="Sentinel sections" className="doxle-tabs">
-          {sentinelTabs.map((item) => (
+          {sentinelTabs.filter((item) => item.id !== "outbox" || dryRun).map((item) => (
             <a
               aria-current={item.id === tab ? "page" : undefined}
               href={`${sentinelPath}?tab=${item.id}`}
@@ -182,13 +191,49 @@ export async function SentinelView({
         </nav>
       </PageHeader>
 
-      <SentinelMessages count={query.count} error={query.error} saved={query.saved} />
+      <SentinelMessages count={query.count} dryRun={dryRun} error={query.error} saved={query.saved} />
+
+      {dryRun && tab !== "outbox" ? (
+        <div className="doxle-banner">
+          <div>
+            <strong>You&apos;re on Dry Run.</strong> Sentinel works on your real Square data, but no email or
+            text goes out and Square is never changed.
+          </div>
+          <a className="pill primary" href={`${sentinelPath}?tab=outbox`}>
+            See what would have sent
+          </a>
+        </div>
+      ) : null}
+      {level.level === "preview" && !levelEnded ? (
+        <div className="doxle-banner">
+          <div>
+            <strong>You&apos;re on Preview.</strong> Sentinel is live, and it&apos;s free
+            {level.accessEndsAt
+              ? ` until ${level.accessEndsAt.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: confirmationSettings.timezone })}.`
+              : "."}
+          </div>
+          {level.accessEndsAt ? (
+            <a className="pill" href={subscriptionsPath}>
+              See plans
+            </a>
+          ) : null}
+        </div>
+      ) : null}
 
       {!subscription && !showSetup ? (
         <div className="doxle-banner attention">
           <div>
-            <strong>Choose a plan to start sending.</strong> Until then you can set up your team and look
-            around, but Sentinel won&apos;t email anyone.
+            {levelEnded ? (
+              <>
+                <strong>Your {level.level === "preview" ? "Preview" : "Dry Run"} has ended.</strong> Sentinel has
+                stopped. Your team and settings are saved for when you choose a plan.
+              </>
+            ) : (
+              <>
+                <strong>Choose a plan to start sending.</strong> Until then you can set up your team and look
+                around, but Sentinel won&apos;t email anyone.
+              </>
+            )}
           </div>
           <a className="pill primary" href={subscriptionsPath}>
             See plans
@@ -209,7 +254,10 @@ export async function SentinelView({
       {overview.alertMessage ? (
         <div className="doxle-banner attention">
           <div>
-            <strong>Notification limit reached.</strong> {overview.alertMessage}
+            <strong>
+              {overview.delivery.textingBlockedReason === "quota_exhausted" ? "Text limit reached." : "Email only for now."}
+            </strong>{" "}
+            {overview.alertMessage}
           </div>
           <a className="pill" href={subscriptionsPath}>
             Manage plan
@@ -249,6 +297,19 @@ export async function SentinelView({
             ))}
           </ol>
         </section>
+      ) : null}
+
+      {outbox ? (
+        <SentinelOutbox
+          counts={outbox.counts}
+          lastCheckAt={level.lastCheckAt}
+          lastCheckProblem={level.lastCheckProblem}
+          messages={outbox.messages}
+          returnTo={sentinelPath}
+          squareConnectHref={squareConnectHref}
+          squareReady={squareReady}
+          timezone={confirmationSettings.timezone}
+        />
       ) : null}
 
       {tab === "inbox" ? (
@@ -347,7 +408,11 @@ export async function SentinelView({
 
           <section className="doxle-panel">
             <h2>Waiting on employees</h2>
-            <p className="doxle-panel-help">We&apos;ve asked these people for their times. You can send a reminder.</p>
+            <p className="doxle-panel-help">
+              {dryRun
+                ? "Sentinel would have asked these people. To try the next step, open a message in your Outbox and answer it as the employee."
+                : "We've asked these people for their times. You can send a reminder."}
+            </p>
             {waitingOnEmployees.length ? (
               <div className="doxle-table-wrap">
                 <table className="doxle-table">
@@ -378,7 +443,7 @@ export async function SentinelView({
                           </td>
                           <td>
                             <span className={`doxle-chip ${failed || overdue ? "attention" : "neutral"}`}>
-                              {failed ? "Email failed" : overdue ? "Overdue" : "Email sent"}
+                              {failed ? "Email failed" : overdue ? "Overdue" : dryRun ? "In your Outbox" : "Email sent"}
                             </span>
                           </td>
                           <td className="doxle-table-action">
@@ -984,7 +1049,7 @@ export async function SentinelView({
                     {auditEvents.map((event) => (
                       <tr key={event.id}>
                         <th scope="row">{event.employeeName}</th>
-                        <td>{sentenceCase(event.eventType)}</td>
+                        <td>{sentenceCase(event.eventType)}{dryRun ? " (dry run)" : ""}</td>
                         <td>{sentenceCase(event.actorType)}</td>
                         <td>{event.createdAt.toLocaleString("en-US")}</td>
                       </tr>

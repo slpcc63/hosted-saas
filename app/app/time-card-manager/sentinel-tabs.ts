@@ -4,6 +4,8 @@
 
 export const sentinelTabs = [
   { id: "inbox", label: "Inbox" },
+  // Only shown on Dry Run.
+  { id: "outbox", label: "Outbox" },
   { id: "team", label: "Team" },
   { id: "rules", label: "Schedule & rules" },
   { id: "reports", label: "Reports" },
@@ -19,6 +21,9 @@ const resultTabs: Record<string, SentinelTab> = {
   confirmation_resent: "inbox",
   review_invalid: "inbox",
   confirmation_resend_failed: "inbox",
+  // Outbox
+  dry_run_checked: "outbox",
+  dry_run_check_problem: "outbox",
   // Team
   employees_synced: "team",
   employee_contact: "team",

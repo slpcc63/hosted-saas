@@ -13,7 +13,8 @@ export type SeedPlan = {
   name: string;
   price: number;
   sortOrder: number;
-  stripePriceLookupKey: string;
+  // null: can't be bought. Only an admin can put an account on it.
+  stripePriceLookupKey: string | null;
   textingEnabled?: boolean;
 };
 
@@ -61,6 +62,32 @@ export const seedProducts: SeedProduct[] = [
         featuresIncluded: ["Email notifications", "Text notifications"],
         sortOrder: 2,
         stripePriceLookupKey: "slpcc63_square_time_card_manager_scale_monthly",
+        textingEnabled: true,
+        monthlyTextLimit: 500
+      },
+      // Free levels, given out on the admin page (packages/billing/free-levels.ts). isActive false
+      // keeps them out of the public plan list, checkout and the "from $" price.
+      {
+        name: "Dry Run",
+        description: "Everything in Sentinel, on your real Square data, with nothing sent.",
+        price: 0,
+        billingInterval: "monthly",
+        featuresIncluded: ["Email notifications", "Text notifications"],
+        isActive: false,
+        sortOrder: 90,
+        stripePriceLookupKey: null,
+        textingEnabled: true,
+        monthlyTextLimit: 500
+      },
+      {
+        name: "Preview",
+        description: "Everything in Sentinel, live and free for a limited time.",
+        price: 0,
+        billingInterval: "monthly",
+        featuresIncluded: ["Email notifications", "Text notifications"],
+        isActive: false,
+        sortOrder: 91,
+        stripePriceLookupKey: null,
         textingEnabled: true,
         monthlyTextLimit: 500
       }

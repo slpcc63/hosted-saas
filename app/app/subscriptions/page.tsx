@@ -14,7 +14,10 @@ import { getPublicRouting } from "@/lib/request-routing";
 import { doxleSupportEmail, doxleSupportHref } from "@/lib/doxle-brand";
 import { ensureSeedCatalog } from "@/lib/seed";
 import { isStripeConfigured } from "@/packages/billing/stripe";
+import { freeLevelFromPlan } from "@/packages/billing/free-levels";
 import { getSubscriptionsForCustomer, type CustomerSubscription } from "@/packages/billing/subscriptions";
+
+import { stopFreeLevelAction } from "./actions";
 
 export const metadata: Metadata = { title: "Subscriptions" };
 
@@ -51,6 +54,9 @@ export default async function SubscriptionsPage({ searchParams }: SubscriptionsP
             {params?.saved === "subscription" ? (
               <p className="form-success">Your plan is active.</p>
             ) : null}
+            {params?.saved === "free_level_stopped" ? (
+              <p className="form-success">Stopped. Your team and settings are saved in case you come back.</p>
+            ) : null}
             {params?.error === "plan_required" ? (
               <p className="form-error">Choose a plan before subscribing.</p>
             ) : null}
@@ -78,30 +84,46 @@ export default async function SubscriptionsPage({ searchParams }: SubscriptionsP
               </div>
             ) : (
               <div className="stack-list">
-                {subscriptions.map((subscription) => (
+                {subscriptions.map((subscription) => {
+                  const freeLevel = freeLevelFromPlan(subscription.planName);
+                  const freeEndsAt = freeLevel ? subscription.accessEndsAt : null;
+                  const freeEnded = Boolean(freeEndsAt && freeEndsAt.getTime() <= Date.now());
+                  const freeRunning = Boolean(freeLevel) && subscription.status === "active" && !freeEnded;
+                  return (
                   <article className="dashboard-subcard" key={subscription.id}>
                     <div className="subcard-header">
                       <div>
                         <h2>{subscription.productTitle}</h2>
                         <p>{subscription.planName ?? "Plan being set up"}</p>
                       </div>
-                      <span className="status-chip">{sentenceCase(subscription.status.replaceAll("_", " "))}</span>
+                      <span className="status-chip">
+                        {freeEnded ? "Ended" : sentenceCase(subscription.status.replaceAll("_", " "))}
+                      </span>
                     </div>
                     <PaymentNotice subscription={subscription} />
                     <div className="stat-row compact">
                       <div className="stat">
                         <strong>Billing</strong>
-                        {sentenceCase(subscription.billingStatus.replaceAll("_", " "))}
+                        {freeLevel ? "Free" : sentenceCase(subscription.billingStatus.replaceAll("_", " "))}
                       </div>
-                      <div className="stat">
-                        <strong>{subscription.accessEndsAt ? "Ends" : "Renewal"}</strong>
-                        {(subscription.accessEndsAt ?? subscription.renewalDate)?.toLocaleDateString() ??
-                          "Not scheduled"}
-                      </div>
-                      <div className="stat">
-                        <strong>Auto renew</strong>
-                        {subscription.autoRenew ? "Enabled" : "Off"}
-                      </div>
+                      {freeLevel ? (
+                        <div className="stat">
+                          <strong>{freeEnded ? "Ended" : "Ends"}</strong>
+                          {freeEndsAt ? freeEndsAt.toLocaleDateString() : "No end date"}
+                        </div>
+                      ) : (
+                        <>
+                          <div className="stat">
+                            <strong>{subscription.accessEndsAt ? "Ends" : "Renewal"}</strong>
+                            {(subscription.accessEndsAt ?? subscription.renewalDate)?.toLocaleDateString() ??
+                              "Not scheduled"}
+                          </div>
+                          <div className="stat">
+                            <strong>Auto renew</strong>
+                            {subscription.autoRenew ? "Enabled" : "Off"}
+                          </div>
+                        </>
+                      )}
                       {subscription.productSlug === "square-time-card-manager" ? (
                         <div className="stat">
                           <strong>Sender</strong>
@@ -112,15 +134,25 @@ export default async function SubscriptionsPage({ searchParams }: SubscriptionsP
                         </div>
                       ) : null}
                     </div>
-                    <div className="subscription-actions">
+                    <div className="doxle-form-actions">
                       {subscription.productSlug === "square-time-card-manager" ? (
                         <a className="pill primary" href={timeCardManagerPath}>
                           Open Sentinel
                         </a>
                       ) : null}
+                      {freeRunning ? (
+                        <form action={stopFreeLevelAction}>
+                          <input name="redirectTo" type="hidden" value={redirectTo} />
+                          <input name="subscriptionId" type="hidden" value={subscription.id} />
+                          <button className="pill pill-button" type="submit">
+                            Stop {subscription.planName}
+                          </button>
+                        </form>
+                      ) : null}
                     </div>
                   </article>
-                ))}
+                  );
+                })}
               </div>
             )}
 

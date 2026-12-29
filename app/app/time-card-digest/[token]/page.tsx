@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import { submitMissingPunchDigestAction } from "@/app/app/actions";
 import { SiteHeader } from "@/components/site-header";
+import { isDryRunToken } from "@/lib/sentinel-delivery";
 import { getPublicMissingPunchDigest } from "@/lib/time-card-missing-punch-workflow";
 
 type WeeklyDigestPageProps = {
@@ -22,6 +23,7 @@ export default async function WeeklyDigestPage({ params, searchParams }: WeeklyD
   const query = await searchParams;
   const digest = await getPublicMissingPunchDigest(token);
   if (!digest) notFound();
+  const dryRun = await isDryRunToken("digest", token);
   const expired = digest.expiresAt.getTime() <= Date.now();
   const canRespond = !expired && !digest.submittedAt;
 
@@ -32,6 +34,12 @@ export default async function WeeklyDigestPage({ params, searchParams }: WeeklyD
         <section className="auth-grid">
           <article className="dashboard-card auth-card">
             <div className="eyebrow">Secure weekly time review</div>
+            {dryRun ? (
+              <p className="form-success">
+                <strong>Dry run.</strong> This is the page your employee would see. Answer as they would to try
+                the next step. Nobody is messaged and Square isn&apos;t changed.
+              </p>
+            ) : null}
             <h1>Review missing punches</h1>
             <p>
               {digest.companyName} found {digest.items.length} unresolved time punch{digest.items.length === 1 ? "" : "es"}

@@ -5,7 +5,15 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
 import { dateColumnToText } from "@/lib/time-card-date-column";
 import { getAppOrigin, getSmsLinkOrigin } from "@/lib/deployment";
-import { sendTransactionalEmail } from "@/lib/email";
+import {
+  emailRecipient,
+  getSentinelDeliveryMode,
+  prepareSentinelAccount,
+  recordOutboxMessage,
+  sendSentinelEmail,
+  sendSentinelText,
+  textRecipient
+} from "@/lib/sentinel-delivery";
 import {
   type TimeCardConfirmationSettings
 } from "@/lib/time-card-email-workflow";
@@ -30,7 +38,6 @@ import {
   updateSquareTimecard
 } from "@/lib/square";
 import { getValidSquareConnection } from "@/lib/square-connections";
-import { isTimeCardSmsLive, sendTwilioMessage } from "@/lib/twilio";
 
 const timezoneFallback = "America/Los_Angeles";
 
@@ -129,6 +136,7 @@ async function sendSpecificMissingPunchRequest(input: {
   );
   const row = result.rows[0];
   if (!row) return { status: "skipped_not_open" };
+  const mode = await getSentinelDeliveryMode(input.customerId);
 
   const token = randomBytes(32).toString("base64url");
   const shiftDate = getLocalDate(String(row.scheduled_start_at), String(row.timezone));
@@ -171,10 +179,13 @@ async function sendSpecificMissingPunchRequest(input: {
   const kindLabel = row.kind === "missing_clock_in" ? "clock-in" : "clock-out";
   let delivered = false;
 
-  if (isEmail(row.email)) {
+  const emailTo = emailRecipient(mode, row.email, row.display_name);
+  if (emailTo) {
     try {
-      await sendTransactionalEmail({
-        to: row.email,
+      await sendSentinelEmail({
+        customerId: input.customerId,
+        kind: "missing_punch",
+        to: emailTo,
         subject: `${companyName}: missing ${kindLabel} for ${shiftDate}`,
         idempotencyKey: `time-card-missing-punch-${String(row.id)}-email`,
         html: `<div style="font-family:Arial,sans-serif;line-height:1.6;color:#1f2933"><h1>Missing ${escapeHtml(kindLabel)}</h1><p>Hello ${escapeHtml(String(row.display_name))},</p><p>We are missing your <strong>${escapeHtml(kindLabel)}</strong> for <strong>${escapeHtml(shiftLabel)}</strong>.</p><p>Tell us whether you did not work, or provide the actual time in and time out.</p><p><a href="${escapeHtml(responseUrl)}" style="display:inline-block;padding:12px 18px;border-radius:999px;background:#235f49;color:#fff;text-decoration:none;font-weight:700">Respond securely</a></p></div>`,
@@ -186,7 +197,8 @@ async function sendSpecificMissingPunchRequest(input: {
     }
   }
 
-  if (isTimeCardSmsLive() && row.sms_consent_status === "opted_in" && typeof row.phone === "string" && row.phone) {
+  const textTo = textRecipient(mode, { name: row.display_name, phone: row.phone, smsConsentStatus: row.sms_consent_status });
+  if (textTo) {
     try {
       const body = buildMissingPunchSmsBody({
         companyName,
@@ -196,10 +208,12 @@ async function sendSpecificMissingPunchRequest(input: {
         scheduledStartAt: String(row.scheduled_start_at),
         timezone: String(row.timezone)
       });
-      const message = await sendTwilioMessage({
+      const message = await sendSentinelText({
         body,
+        customerId: input.customerId,
+        kind: "missing_punch",
         statusCallback: `${getAppOrigin()}/api/webhooks/twilio/status`,
-        to: row.phone
+        to: textTo
       });
       await db.query(
         `insert into public.time_card_sms_messages (
@@ -207,7 +221,7 @@ async function sendSpecificMissingPunchRequest(input: {
           to_phone, body, status, processing_result
         ) values ($1,$2,$3,$4,'outbound',$5,$6,$7,'missing_punch_sent')
         on conflict (twilio_message_sid) do nothing`,
-        [row.customer_id, row.employee_id, requestId, message.sid, row.phone, body, message.status]
+        [row.customer_id, row.employee_id, requestId, message.sid, textTo, body, message.status]
       );
       delivered = true;
     } catch (error) {
@@ -226,7 +240,7 @@ async function sendSpecificMissingPunchRequest(input: {
   return { status: delivered ? "sent" : "delivery_failed" };
 }
 
-async function detectForCustomer(settings: TimeCardConfirmationSettings, now: Date) {
+async function detectForCustomer(settings: TimeCardConfirmationSettings, now: Date, lookbackHours = 36) {
   if (!settings.sameDayEnabled) return { detected: 0, sent: 0, status: "same_day_disabled" };
   const subscription = await getActiveSubscriptionForProduct({
     customerId: settings.customerId,
@@ -250,7 +264,7 @@ async function detectForCustomer(settings: TimeCardConfirmationSettings, now: Da
   const contacts = new Map(contactsResult.rows.map((row) => [String(row.square_team_member_id), String(row.id)]));
   if (!contacts.size) return { detected: 0, sent: 0, status: "no_employees" };
 
-  const startAt = new Date(now.getTime() - 36 * 60 * 60 * 1000);
+  const startAt = new Date(now.getTime() - lookbackHours * 60 * 60 * 1000);
   const endAt = new Date(now.getTime() + 60 * 60 * 1000);
   const shifts = await searchSquareScheduledShifts({
     accessToken: connection.accessToken,
@@ -350,12 +364,16 @@ async function sendWeeklyDigest(input: {
       [digestId, missingPunchId]
     );
   }
+  const mode = await getSentinelDeliveryMode(input.customerId);
   const responseUrl = `${getSmsLinkOrigin()}/app/time-card-digest/${encodeURIComponent(token)}`;
   const companyName = String(employee.company_name || employee.contact_name || "Your employer");
   let delivered = false;
-  if (isEmail(employee.email)) {
-    await sendTransactionalEmail({
-      to: employee.email,
+  const emailTo = emailRecipient(mode, employee.email, employee.display_name);
+  if (emailTo) {
+    await sendSentinelEmail({
+      customerId: input.customerId,
+      kind: "weekly_catch_up",
+      to: emailTo,
       subject: `${companyName}: review ${input.missingPunchIds.length} unresolved time punch${input.missingPunchIds.length === 1 ? "" : "es"}`,
       idempotencyKey: `time-card-weekly-digest-${digestId}-email`,
       html: `<div style="font-family:Arial,sans-serif;line-height:1.6;color:#1f2933"><h1>Weekly time review</h1><p>Hello ${escapeHtml(String(employee.display_name))},</p><p>You have <strong>${input.missingPunchIds.length}</strong> unresolved time punch${input.missingPunchIds.length === 1 ? "" : "es"}. Review every item in one secure form.</p><p><a href="${escapeHtml(responseUrl)}" style="display:inline-block;padding:12px 18px;border-radius:999px;background:#235f49;color:#fff;text-decoration:none;font-weight:700">Review missing punches</a></p></div>`,
@@ -363,17 +381,25 @@ async function sendWeeklyDigest(input: {
     });
     delivered = true;
   }
-  if (isTimeCardSmsLive() && employee.sms_consent_status === "opted_in" && typeof employee.phone === "string" && employee.phone) {
+  const textTo = textRecipient(mode, { name: employee.display_name, phone: employee.phone, smsConsentStatus: employee.sms_consent_status });
+  if (textTo) {
     const body = buildWeeklyMissingPunchDigestSmsBody({ companyName, count: input.missingPunchIds.length, responseUrl });
-    await sendTwilioMessage({ body, statusCallback: `${getAppOrigin()}/api/webhooks/twilio/status`, to: employee.phone });
+    await sendSentinelText({
+      body,
+      customerId: input.customerId,
+      kind: "weekly_catch_up",
+      statusCallback: `${getAppOrigin()}/api/webhooks/twilio/status`,
+      to: textTo
+    });
     delivered = true;
   }
   if (delivered) await db.query(`update public.time_card_missing_punch_digests set sent_at = now(), updated_at = now() where id = $1`, [digestId]);
   return delivered ? "sent" : "delivery_failed";
 }
 
-async function runWeeklyDigests(settings: TimeCardConfirmationSettings, now: Date, windowMinutes: number) {
-  if (!isWeeklyConfirmationScheduleDue({
+// `force` runs a report now instead of at its set time (the Outbox's "Check Square now").
+async function runWeeklyDigests(settings: TimeCardConfirmationSettings, now: Date, windowMinutes: number, force = false) {
+  if (!force && !isWeeklyConfirmationScheduleDue({
     now,
     dayOfWeek: settings.sendDayOfWeek,
     timeLocal: settings.sendTimeLocal,
@@ -416,8 +442,8 @@ async function runWeeklyDigests(settings: TimeCardConfirmationSettings, now: Dat
   return { sent, status: "completed" };
 }
 
-async function sendManagerSummary(settings: TimeCardConfirmationSettings, now: Date, windowMinutes: number) {
-  if (!settings.managerReminderEnabled || !isWeeklyConfirmationScheduleDue({
+async function sendManagerSummary(settings: TimeCardConfirmationSettings, now: Date, windowMinutes: number, force = false) {
+  if (!settings.managerReminderEnabled || !force && !isWeeklyConfirmationScheduleDue({
     now,
     dayOfWeek: settings.sendDayOfWeek,
     timeLocal: settings.managerReminderTimeLocal,
@@ -448,7 +474,9 @@ async function sendManagerSummary(settings: TimeCardConfirmationSettings, now: D
   if (!isEmail(managerEmail)) return { outstanding: result.rows.length, status: "invalid_manager_email" };
   const companyName = String(result.rows[0].company_name || result.rows[0].contact_name || "Your team");
   const items = result.rows.map((row) => `<li><strong>${escapeHtml(String(row.display_name))}</strong>: ${Number(row.punch_count)} unresolved</li>`).join("");
-  await sendTransactionalEmail({
+  await sendSentinelEmail({
+    customerId: settings.customerId,
+    kind: "manager_summary",
     to: managerEmail,
     subject: `${companyName}: ${result.rows.length} employee${result.rows.length === 1 ? "" : "s"} still have missing punches`,
     idempotencyKey: `time-card-manager-summary-${String(claim.rows[0].id)}`,
@@ -463,11 +491,13 @@ export async function runMissingPunchAutomationBatch(input?: { now?: Date }) {
   if (!process.env.CRON_SECRET || !isMissingPunchWorkflowLive() || process.env.TIME_CARD_AUTOMATION_LIVE === "false") {
     return { now: now.toISOString(), status: "automation_disabled", customers: [] };
   }
-  const windowMinutes = Math.min(Math.max(Number(process.env.TIME_CARD_AUTOMATION_WINDOW_MINUTES ?? 15) || 15, 5), 60);
+  const windowMinutes = getAutomationWindowMinutes();
   const settings = await getActiveSettings();
   const customers = [];
   for (const setting of settings) {
     try {
+      // Dry Run accounts have their own run below; ended free levels send nothing.
+      if ((await prepareSentinelAccount(setting.customerId)).mode !== "live") continue;
       customers.push({
         customerId: setting.customerId,
         detection: await detectForCustomer(setting, now),
@@ -479,6 +509,34 @@ export async function runMissingPunchAutomationBatch(input?: { now?: Date }) {
     }
   }
   return { now: now.toISOString(), status: "completed", customers };
+}
+
+function getAutomationWindowMinutes() {
+  return Math.min(Math.max(Number(process.env.TIME_CARD_AUTOMATION_WINDOW_MINUTES ?? 15) || 15, 5), 60);
+}
+
+// The missing-punch workflow for one Dry Run account, whatever TIME_CARD_MISSING_PUNCH_LIVE says:
+// that switch guards real messages, and here every message lands in the Outbox.
+export async function runDryRunMissingPunches(customerId: string, now: Date, force = false) {
+  if ((await prepareSentinelAccount(customerId)).mode !== "dry_run") throw new Error("This account is not on Dry Run");
+  const row = (await db.query(
+    `select settings.*, exists (
+       select 1 from public.time_card_missing_punches punches where punches.customer_id = settings.customer_id
+     ) as has_punches
+     from public.time_card_confirmation_settings settings where settings.customer_id = $1`,
+    [customerId]
+  )).rows[0];
+  if (!row) return null;
+  const settings = mapSettings(row);
+  if (!settings.automationEnabled) return null;
+  const windowMinutes = getAutomationWindowMinutes();
+  // Until something turns up, look back over the last week so a new account has real examples to see.
+  const detection = await detectForCustomer(settings, now, row.has_punches ? undefined : 8 * 24);
+  return {
+    detection,
+    weekly: await runWeeklyDigests(settings, now, windowMinutes, force),
+    manager: await sendManagerSummary(settings, now, windowMinutes, force)
+  };
 }
 
 export async function getPublicMissingPunchDigest(token: string): Promise<PublicMissingPunchDigest | null> {
@@ -615,6 +673,50 @@ export async function processMissingPunchResponse(input: { customerId: string; r
   return applied;
 }
 
+function getReportedShift(row: Record<string, unknown>) {
+  const localDate = dateColumnToText(row.reported_shift_date);
+  const startAt = localDateTimeToIso({ date: localDate, time: String(row.reported_time_in), timezone: String(row.timezone) });
+  let endAt = localDateTimeToIso({ date: localDate, time: String(row.reported_time_out), timezone: String(row.timezone) });
+  if (new Date(endAt).getTime() <= new Date(startAt).getTime()) {
+    const nextDate = getLocalDate(new Date(new Date(startAt).getTime() + 24 * 60 * 60 * 1000).toISOString(), String(row.timezone));
+    endAt = localDateTimeToIso({ date: nextDate, time: String(row.reported_time_out), timezone: String(row.timezone) });
+  }
+  const guard = validateReportedShiftAgainstSchedule({
+    scheduledStartAt: String(row.scheduled_start_at),
+    scheduledEndAt: String(row.scheduled_end_at),
+    submittedStartAt: startAt,
+    submittedEndAt: endAt
+  });
+  return { endAt, guard, startAt };
+}
+
+// Dry Run never writes to Square. It records the change Sentinel would have made and carries on as
+// if it had worked.
+async function recordDryRunSquareChange(customerId: string, row: Record<string, unknown>) {
+  const { endAt, guard, startAt } = getReportedShift(row);
+  if (!guard.valid) return { status: "review_required_guardrail" };
+  const employee = (await db.query(
+    `select display_name from public.time_card_employee_contacts where id = $1 and customer_id = $2`,
+    [row.employee_id, customerId]
+  )).rows[0];
+  const shift = formatShift({ endAt: new Date(endAt), startAt: new Date(startAt), timezone: String(row.timezone) });
+  await recordOutboxMessage({
+    bodyText: row.kind === "missing_clock_out"
+      ? `Add the missing clock-out. The time card would read: ${shift}.`
+      : `Create the missing time card: ${shift}.`,
+    channel: "square",
+    customerId,
+    dedupeKey: `square-change-${String(row.id)}`,
+    kind: "square_change",
+    recipient: String(employee?.display_name ?? "Employee")
+  });
+  await db.query(
+    `update public.time_card_missing_punches set status = 'applied', resolved_at = now(), square_error = null, updated_at = now() where id = $1`,
+    [row.id]
+  );
+  return { status: "applied", timecardId: null };
+}
+
 export async function applyApprovedMissingPunch(input: { customerId: string; requestId: string }) {
   const result = await db.query(
     `select requests.response_code, requests.reported_shift_date, requests.reported_time_in,
@@ -630,6 +732,9 @@ export async function applyApprovedMissingPunch(input: { customerId: string; req
     await db.query(`update public.time_card_missing_punches set status = 'approved', resolved_at = now(), updated_at = now() where id = $1`, [row.id]);
     return { status: "resolved_no_work" };
   }
+  const mode = await getSentinelDeliveryMode(input.customerId);
+  if (mode === "stopped") return { status: "review_required_level_ended" };
+  if (mode === "dry_run") return recordDryRunSquareChange(input.customerId, row);
   if (process.env.TIME_CARD_SQUARE_WRITES_LIVE !== "true") {
     return { status: "review_required_square_writes_disabled" };
   }
@@ -641,19 +746,7 @@ export async function applyApprovedMissingPunch(input: { customerId: string; req
     await db.query(`update public.time_card_missing_punches set status = 'apply_failed', square_error = 'Square write access is not authorized', updated_at = now() where id = $1`, [row.id]);
     return { status: "review_required_square_write_scope" };
   }
-  const localDate = dateColumnToText(row.reported_shift_date);
-  const startAt = localDateTimeToIso({ date: localDate, time: String(row.reported_time_in), timezone: String(row.timezone) });
-  let endAt = localDateTimeToIso({ date: localDate, time: String(row.reported_time_out), timezone: String(row.timezone) });
-  if (new Date(endAt).getTime() <= new Date(startAt).getTime()) {
-    const nextDate = getLocalDate(new Date(new Date(startAt).getTime() + 24 * 60 * 60 * 1000).toISOString(), String(row.timezone));
-    endAt = localDateTimeToIso({ date: nextDate, time: String(row.reported_time_out), timezone: String(row.timezone) });
-  }
-  const guard = validateReportedShiftAgainstSchedule({
-    scheduledStartAt: String(row.scheduled_start_at),
-    scheduledEndAt: String(row.scheduled_end_at),
-    submittedStartAt: startAt,
-    submittedEndAt: endAt
-  });
+  const { endAt, guard, startAt } = getReportedShift(row);
   if (!guard.valid) return { status: "review_required_guardrail" };
   try {
     let applied;

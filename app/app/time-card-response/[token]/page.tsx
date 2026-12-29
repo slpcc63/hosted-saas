@@ -5,6 +5,7 @@ import {
   submitTimeCardEmployeeResponseAction
 } from "@/app/app/actions";
 import { SiteHeader } from "@/components/site-header";
+import { isDryRunToken } from "@/lib/sentinel-delivery";
 import { getPublicTimeCardConfirmationRequest } from "@/lib/time-card-email-workflow";
 
 type EmployeeResponsePageProps = {
@@ -24,6 +25,7 @@ export default async function EmployeeResponsePage({
     notFound();
   }
 
+  const dryRun = await isDryRunToken("request", token);
   const expired = request.tokenExpiresAt.getTime() <= Date.now();
   const canRespond = request.status === "pending" && !expired;
   const responseLabel = request.responseCode === "a"
@@ -46,6 +48,12 @@ export default async function EmployeeResponsePage({
         <section className="auth-grid">
           <article className="dashboard-card auth-card">
             <div className="eyebrow">Secure time confirmation</div>
+            {dryRun ? (
+              <p className="form-success">
+                <strong>Dry run.</strong> This is the page your employee would see. Answer as they would to try
+                the next step. Nobody is messaged and Square isn&apos;t changed.
+              </p>
+            ) : null}
             <h1>Confirm your time</h1>
             <p>
               {request.requestKind === "missing_punch"
@@ -153,7 +161,7 @@ export default async function EmployeeResponsePage({
               <p className="form-error">This request is no longer accepting responses.</p>
             ) : null}
 
-            {!expired ? (
+            {!expired && !dryRun ? (
               <section className="sms-consent-panel" aria-labelledby="sms-consent-heading">
                 <div className="eyebrow">Optional text notifications</div>
                 <h2 id="sms-consent-heading">Receive future confirmations by text</h2>
