@@ -152,6 +152,23 @@ test("the 15-minute automation fills the Outbox by itself and sends nothing", { 
   assert.ok((await delivery.getSentinelLevel(customer)).lastCheckAt);
 });
 
+test("an open time card reaches the Outbox at the next 15-minute run, once, unless checks are off", { skip }, async () => {
+  await start("dry_run");
+  // No check time is due: only the 15-minute run can find it.
+  await db.query(`delete from public.square_time_card_manager_schedule_entries where customer_id = $1`, [customer]);
+  const alerts = async () => (await outbox()).filter((line) => line.includes("/missed_clock_out/")).length;
+
+  await db.query(`update public.square_time_card_manager_settings set automation_enabled = false where customer_id = $1`, [customer]);
+  await dryRun.runDryRunAutomationBatch();
+  assert.equal(await alerts(), 0);
+
+  await db.query(`update public.square_time_card_manager_settings set automation_enabled = true where customer_id = $1`, [customer]);
+  await dryRun.runDryRunAutomationBatch();
+  await dryRun.runDryRunAutomationBatch();
+  assert.equal(await alerts(), 1);
+  assert.deepEqual(sent, []);
+});
+
 test("answering as the employee and approving: no email, no Square change, no saved text consent", { skip }, async () => {
   await dryRunWithOneContact();
   await dryRun.runDryRunCheck(customer, { byHand: true });

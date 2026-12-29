@@ -5,6 +5,7 @@ import { getSentinelLevel, sentinelProductSlug } from "@/lib/sentinel-delivery";
 import {
   alertMissedClockOuts,
   getTimeCardManagerAutomationThresholdHours,
+  getTimeCardManagerOverview,
   isTimeCardManagerAutomationLive
 } from "@/lib/square-time-card-manager";
 import { syncTimeCardEmployeesFromSquare } from "@/lib/time-card-email-workflow";
@@ -77,8 +78,10 @@ async function syncTeamIfStale(customerId: string, always: boolean) {
   if (always || !row?.fresh) await syncTimeCardEmployeesFromSquare(customerId);
 }
 
-// One look at Square for one Dry Run account. `byHand` = the person pressed the button: also refreshes the
-// team, looks for open time cards and writes the weekly reports without waiting for their day.
+// One look at Square for one Dry Run account, for missed clock-ins, clock-outs and time cards left open. Open
+// time cards are looked for every time, not only at the account's check times as when live, so the Outbox
+// keeps up with Square. `byHand` = the person pressed the button: also refreshes the team and writes the
+// weekly reports without waiting for their day.
 export async function runDryRunCheck(customerId: string, options: { byHand: boolean; now?: Date }) {
   const now = options.now ?? new Date();
   const level = await getSentinelLevel(customerId);
@@ -87,7 +90,8 @@ export async function runDryRunCheck(customerId: string, options: { byHand: bool
 
   try {
     await syncTeamIfStale(customerId, options.byHand);
-    if (options.byHand) {
+    const overview = await getTimeCardManagerOverview(customerId);
+    if (overview.delivery.canSendEmail && (options.byHand || overview.settings.automationEnabled)) {
       const customer = (await db.query(
         `select id, email, company_name as "companyName", contact_name as "contactName"
          from public.customer_profiles where id = $1`,

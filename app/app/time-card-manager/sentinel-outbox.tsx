@@ -66,7 +66,7 @@ export function SentinelOutbox({
             <h2>What Sentinel would have sent</h2>
             <p className="doxle-panel-help">
               Real messages about your real team, held here. Texts only go to people who agree to them once
-              you&apos;re live.{" "}
+              you&apos;re live. Sentinel checks Square about every 15 minutes.{" "}
               {lastCheckAt ? `Last checked Square ${formatTime(lastCheckAt)}.` : "Square hasn't been checked yet."}
             </p>
           </div>
