@@ -6,16 +6,16 @@ import { db } from "@/lib/db";
 import { getAppOrigin } from "@/lib/deployment";
 import { sendTransactionalEmail } from "@/lib/email";
 import { isTwilioMessagingConfigured } from "@/lib/twilio";
+import { SetupError } from "@/packages/closeout-core";
 import {
   addStaff,
   claimInvite,
   releaseInvite,
   removeStaff,
-  SetupError,
   signOutStaffPhones,
   signUpEmail,
   updateStaff
-} from "@/packages/closeout-core";
+} from "@/packages/closeout-core/staff";
 import { requireCurrentCustomer } from "@/packages/identity/customers";
 
 import { isHandoffPreviewEnabled } from "../preview";

@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 
 import { db } from "@/lib/db";
-import { loadStaffSession, type StaffSession } from "@/packages/closeout-core";
+import { loadStaffSession, type StaffSession } from "@/packages/closeout-core/staff";
 
 // Staff have their own cookie, separate from business accounts: it only ever opens Handoff checklists.
 const sessionCookie = "handoff_staff";

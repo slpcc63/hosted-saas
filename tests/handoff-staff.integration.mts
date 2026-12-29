@@ -8,8 +8,8 @@ import test, { after, before, beforeEach } from "node:test";
 import pg from "pg";
 
 import { loadMigrations, runMigrations } from "../scripts/migrate-lib.mjs";
+import { addShift, startRun } from "../packages/closeout-core/index.ts";
 import {
-  addShift,
   addStaff,
   claimInvite,
   createStaffCode,
@@ -23,10 +23,9 @@ import {
   signInWithStaffCode,
   signOutStaffPhones,
   staffCodesPerWindow,
-  startRun,
   switchBusiness,
   updateStaff
-} from "../packages/closeout-core/index.ts";
+} from "../packages/closeout-core/staff.ts";
 
 const url = process.env.HANDOFF_TEST_DATABASE_URL;
 const skip = url ? false : "HANDOFF_TEST_DATABASE_URL is not configured";

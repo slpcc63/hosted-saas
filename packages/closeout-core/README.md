@@ -24,7 +24,8 @@ Rules this package follows (docs/ARCHITECTURE.md):
   `app/app/handoff/checklist/[runId]` and the owner's `app/app/handoff/preview`.
 
 - Step 3b: `staff-store.ts` (the manager's team list, 6-digit codes, signed-in phones) and
-  `staff-messages.ts` (what staff receive). Screens: `app/app/handoff/team` (manager) and
+  `staff-messages.ts` (what staff receive), imported from `closeout-core/staff`, never from
+  `index.ts`, because they can't run in the browser. Screens: `app/app/handoff/team` (manager) and
   `app/app/handoff/staff` (staff). Staff sign-in is separate from business accounts and only opens
   the person's own checklists (`app/app/handoff/checklist/access.ts`). Codes go by email. Texting
   is off until `SMS_CAMPAIGN=doxle` and `HANDOFF_STAFF_TEXTS_LIVE=true` are set and Twilio is configured.

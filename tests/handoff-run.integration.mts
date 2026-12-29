@@ -14,7 +14,10 @@ import {
   loadRun,
   notesForNextPerson,
   runProgress,
+  lastStartingBankCents,
+  setItemObject,
   setItemStatus,
+  submitObject,
   startRun,
   SetupError
 } from "../packages/closeout-core/index.ts";
@@ -133,4 +136,61 @@ test("one business can't read or change another's checklist", { skip }, async ()
 test("an item that isn't on this checklist can't be changed through it", { skip }, async () => {
   const { runId } = await startRun(query, businessA, maya);
   await assert.rejects(setItemStatus(query, businessA, runId, ids.openItem, "done"), /isn't on this checklist/);
+});
+
+const fullCount = (overrides: Record<string, string> = {}) => ({
+  bill_100: "0", bill_50: "0", bill_20: "5", bill_10: "0", bill_5: "0", bill_2: "0", bill_1: "12",
+  coin_100: "0", coin_50: "0", coin_25: "7", coin_10: "0", coin_5: "0", coin_1: "3",
+  am_change_box: "200", pm_change_box: "200", credit: "512.40", house_account: "0", gift_card: "25", cash_app: "10.50",
+  starting_bank: "150", register_sales: "511.21", pay_outs: "0", deposit: "13.78", ...overrides
+});
+
+test("a linked register form: draft keeps the item open, a full count checks it, settings are checked", { skip }, async () => {
+  await assert.rejects(setItemObject(query, businessA, ids.register, "register_count", { alertDollars: "lots" }), /alert amount/);
+  await assert.rejects(setItemObject(query, businessA, ids.register, "nope", {}), /isn't available/);
+  await assert.rejects(setItemObject(query, businessB, ids.register, "register_count", {}), SetupError);
+  await setItemObject(query, businessA, ids.register, "register_count", { countMode: "quantity", alertDollars: "5", carryStartingBank: "yes" });
+
+  const { runId } = await startRun(query, businessA, maya);
+  let item = (await loadRun(query, businessA, runId))!.sections.flatMap((s) => s.items).find((i) => i.itemId === ids.register)!;
+  assert.equal(item.objectType, "register_count");
+  assert.deepEqual(item.objectSettings, { countMode: "quantity", alertCents: 500, carryStartingBank: true });
+
+  // A form item can't be ticked by hand.
+  await assert.rejects(setItemStatus(query, businessA, runId, ids.register, "done"), /checks itself/);
+
+  const draft = await submitObject(query, businessA, runId, ids.register, { bill_20: "5" });
+  assert.equal(draft.complete, false);
+  assert.ok(draft.problems.length > 10);
+  item = (await loadRun(query, businessA, runId))!.sections.flatMap((s) => s.items).find((i) => i.itemId === ids.register)!;
+  assert.equal(item.status, "open");
+  assert.equal((item.objectData as { cash: { bill_20: number } }).cash.bill_20, 5);
+
+  const done = await submitObject(query, businessA, runId, ids.register, fullCount());
+  assert.equal(done.complete, true);
+  assert.equal(done.summary, "Cash $113.78 · $0.47 over · next bank $100.00");
+  assert.equal(done.attention, null);
+  item = (await loadRun(query, businessA, runId))!.sections.flatMap((s) => s.items).find((i) => i.itemId === ids.register)!;
+  assert.equal(item.status, "done");
+
+  // The next count can start from this one's "next starting bank".
+  assert.equal(await lastStartingBankCents(query, businessA, null), 10000);
+  assert.equal(await lastStartingBankCents(query, businessA, runId), null);
+  assert.equal(await lastStartingBankCents(query, businessB, null), null);
+
+  // A big difference is flagged for the manager; clearing a line un-checks the item.
+  const off = await submitObject(query, businessA, runId, ids.register, fullCount({ credit: "400" }));
+  assert.match(off.attention!, /short/);
+  const cleared = await submitObject(query, businessA, runId, ids.register, fullCount({ deposit: "" }));
+  assert.equal(cleared.complete, false);
+  item = (await loadRun(query, businessA, runId))!.sections.flatMap((s) => s.items).find((i) => i.itemId === ids.register)!;
+  assert.equal(item.status, "open");
+
+  // Other businesses can't submit; reminders can't get a form; unlinking works.
+  await assert.rejects(submitObject(query, businessB, runId, ids.register, fullCount()), /no longer exists/);
+  await assert.rejects(submitObject(query, businessA, runId, ids.restock, fullCount()), /no form/);
+  const reminder = await addItem(query, businessA, ids.anytime, { title: "Smile", kind: "guidance", weekdays: null });
+  await assert.rejects(setItemObject(query, businessA, reminder, "register_count", {}), /Reminders can't/);
+  await setItemObject(query, businessA, ids.register, null, {});
+  assert.equal((await client.query("select object_type from public.handoff_items where id = $1", [ids.register])).rows[0].object_type, null);
 });

@@ -5,6 +5,7 @@ import type { LocalTime, RunItemStatus, RunStatus, Weekday } from "./model.ts";
 import { matchShiftForClockIn } from "./shifts.ts";
 import { SetupError, loadSetup, type Query } from "./setup-store.ts";
 import { isLocalTime, toMinutes } from "./time.ts";
+import { findObjectType } from "./objects/index.ts";
 
 export type StartRunInput = {
   // The person, as the scheduling service knows them (vendor-neutral id) and their display name.
@@ -23,6 +24,10 @@ export type RunItem = {
   status: RunItemStatus;
   note: string | null;
   updatedAt: string;
+  // Linked object (e.g. the register count form), its manager settings and what was filled in.
+  objectType: string | null;
+  objectSettings: Record<string, unknown>;
+  objectData: unknown;
 };
 
 export type RunSection = {
@@ -163,7 +168,8 @@ export async function loadRun(query: Query, customerId: string, runId: string): 
 
   const [items, sections] = await Promise.all([
     query(
-      `select ri.item_id, ri.title, ri.status, ri.note, ri.updated_at, i.section_id, i.position
+      `select ri.item_id, ri.title, ri.status, ri.note, ri.updated_at, ri.object_data, i.section_id, i.position,
+              i.object_type, i.object_settings
        from public.handoff_run_items ri join public.handoff_items i on i.id = ri.item_id
        where ri.run_id = $1 order by i.position, i.created_at`,
       [runId]
@@ -184,7 +190,16 @@ export async function loadRun(query: Query, customerId: string, runId: string): 
   const bySection = new Map<string, RunItem[]>();
   for (const item of items.rows) {
     const list = bySection.get(item.section_id) ?? [];
-    list.push({ itemId: item.item_id, title: item.title, status: item.status, note: item.note, updatedAt: new Date(item.updated_at).toISOString() });
+    list.push({
+      itemId: item.item_id,
+      title: item.title,
+      status: item.status,
+      note: item.note,
+      updatedAt: new Date(item.updated_at).toISOString(),
+      objectType: item.object_type,
+      objectSettings: item.object_settings ?? {},
+      objectData: item.object_data ?? null
+    });
     bySection.set(item.section_id, list);
   }
   const runSections: RunSection[] = sections.rows
@@ -225,6 +240,10 @@ export async function setItemStatus(
   if (!owned.rows.length) throw new SetupError("That checklist no longer exists.");
   if (owned.rows[0].status === "clocked_out") throw new SetupError("This checklist is closed because you've clocked out.");
   const cleanNote = note?.trim() ?? "";
+  if (status === "done") {
+    const linked = await query(`select object_type from public.handoff_items where id = $1`, [itemId]);
+    if (findObjectType(linked.rows[0]?.object_type)) throw new SetupError("This item checks itself once its form is filled in.");
+  }
   if (status === "not_done" && !cleanNote) throw new SetupError("Leave a short note so the next person knows what's left.");
   if (cleanNote.length > 500) throw new SetupError("Keep the note under 500 characters.");
   const updated = await query(
@@ -261,4 +280,57 @@ export function runProgress(run: Pick<Run, "sections">) {
   const items = run.sections.flatMap((section) => section.items);
   const finished = items.filter((item) => item.status !== "open").length;
   return { finished, total: items.length, allFinished: finished === items.length };
+}
+
+export type ObjectSubmission = { complete: boolean; problems: string[]; summary: string; attention: string | null };
+
+// Saves what the person filled in for an item's linked object. When the object's minimum is met the
+// item is checked automatically; otherwise it is kept as a draft and the item stays open.
+export async function submitObject(
+  query: Query,
+  customerId: string,
+  runId: string,
+  itemId: string,
+  raw: Readonly<Record<string, string>>
+): Promise<ObjectSubmission> {
+  const owned = await query(`select status from public.handoff_runs where id = $2 and customer_id = $1`, [customerId, runId]);
+  if (!owned.rows.length) throw new SetupError("That checklist no longer exists.");
+  if (owned.rows[0].status === "clocked_out") throw new SetupError("This checklist is closed because you've clocked out.");
+  const found = await query(
+    `select i.object_type, i.object_settings from public.handoff_run_items ri join public.handoff_items i on i.id = ri.item_id
+     where ri.run_id = $1 and ri.item_id = $2`,
+    [runId, itemId]
+  );
+  if (!found.rows.length) throw new SetupError("That item isn't on this checklist.");
+  const definition = findObjectType(found.rows[0].object_type);
+  if (!definition) throw new SetupError("This item has no form.");
+  const settings = definition.parseSettings(found.rows[0].object_settings ?? {});
+  const effective = settings.ok ? settings.value : definition.defaultSettings;
+  const data = definition.parseInput(raw, effective, {});
+  const problems = definition.missingForCompletion(data, effective);
+  const complete = problems.length === 0;
+  await query(
+    `update public.handoff_run_items
+     set object_data = $3::jsonb, status = case when $4 then 'done' else (case when status = 'done' then 'open' else status end) end,
+         note = case when $4 then null else note end, updated_at = now()
+     where run_id = $1 and item_id = $2`,
+    [runId, itemId, JSON.stringify(data), complete]
+  );
+  await refreshRunStatus(query, runId);
+  return { complete, problems, summary: definition.summarize(data, effective), attention: complete ? definition.attention(data, effective) : null };
+}
+
+// The last finished register count's "next day's starting bank", to fill in today's starting bank.
+export async function lastStartingBankCents(query: Query, customerId: string, exceptRunId: string | null): Promise<number | null> {
+  const result = await query(
+    `select ri.object_data from public.handoff_run_items ri
+     join public.handoff_runs r on r.id = ri.run_id
+     join public.handoff_items i on i.id = ri.item_id
+     where r.customer_id = $1 and i.object_type = 'register_count' and ri.status = 'done'
+       and ($2::uuid is null or r.id <> $2::uuid)
+     order by ri.updated_at desc limit 1`,
+    [customerId, exceptRunId]
+  );
+  const cents = result.rows[0]?.object_data?.totals?.nextStartingBankCents;
+  return typeof cents === "number" ? cents : null;
 }

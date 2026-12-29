@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
 import { getAppOrigin } from "@/lib/deployment";
 import { getPublicRouting } from "@/lib/request-routing";
 import { isTwilioMessagingConfigured } from "@/lib/twilio";
-import { describePhone, listStaff, type StaffMember } from "@/packages/closeout-core";
+import { describePhone, listStaff, type StaffMember } from "@/packages/closeout-core/staff";
 import { requireCurrentCustomer } from "@/packages/identity/customers";
 
 import { isHandoffPreviewEnabled } from "../preview";

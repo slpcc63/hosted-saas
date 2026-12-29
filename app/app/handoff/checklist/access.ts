@@ -3,7 +3,8 @@ import "server-only";
 import { redirect } from "next/navigation";
 
 import { db } from "@/lib/db";
-import { loadRun, type StaffSession } from "@/packages/closeout-core";
+import { loadRun } from "@/packages/closeout-core";
+import { type StaffSession } from "@/packages/closeout-core/staff";
 import { getServerSession } from "@/packages/identity/auth/server";
 import { requireCurrentCustomer } from "@/packages/identity/customers";
 

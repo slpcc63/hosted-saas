@@ -3,7 +3,8 @@ import { notFound, redirect } from "next/navigation";
 
 import { db } from "@/lib/db";
 import { getPublicRouting } from "@/lib/request-routing";
-import { loadSetup, otherBusinesses, recentRuns } from "@/packages/closeout-core";
+import { loadSetup } from "@/packages/closeout-core";
+import { otherBusinesses, recentRuns } from "@/packages/closeout-core/staff";
 
 import { describeDate, localNow } from "../local-time";
 import { isHandoffPreviewEnabled } from "../preview";

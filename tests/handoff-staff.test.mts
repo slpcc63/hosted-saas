@@ -9,7 +9,7 @@ import {
   normalizePhone,
   parseDestination,
   signUpEmail
-} from "../packages/closeout-core/index.ts";
+} from "../packages/closeout-core/staff.ts";
 import { areStaffTextsLive, getStaffCodeSecret } from "../app/app/handoff/staff/settings.ts";
 
 test("emails and mobile numbers are cleaned up the same way every time", () => {

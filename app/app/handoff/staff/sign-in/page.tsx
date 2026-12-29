@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { getPublicRouting } from "@/lib/request-routing";
 import { isTwilioMessagingConfigured } from "@/lib/twilio";
-import { describePhone, staffCodeMinutes } from "@/packages/closeout-core";
+import { describePhone, staffCodeMinutes } from "@/packages/closeout-core/staff";
 
 import { isHandoffPreviewEnabled } from "../../preview";
 import { changeStaffAddressAction, requestStaffCodeAction, verifyStaffCodeAction } from "../actions";
