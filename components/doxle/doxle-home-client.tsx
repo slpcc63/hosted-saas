@@ -36,6 +36,7 @@ function Card({ p, extension }: { p: Product; extension: boolean }) {
         <p className={s.requires}>Requires a Square account</p>
         <div className={s.cardActions}>
           {p.primary ? <a className={s.cardBtn} href={p.primary.href}>{p.primary.label}</a> : null}
+          <a className={s.cardLink} href={`/${p.id}`} aria-label={`Learn more about ${p.name}`}>Learn more</a>
           {p.secondary ? <a className={s.cardLink} href={p.secondary.href}>{p.secondary.label}</a> : null}
         </div>
         {p.primary?.note ? <p className={s.note}>{p.primary.note}</p> : null}
