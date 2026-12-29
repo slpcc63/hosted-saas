@@ -1,0 +1,13 @@
+.handoff-today-page { overflow-wrap: anywhere; }
+.handoff-today-nav { display: flex; flex-wrap: wrap; gap: 0 1rem; margin-top: 0.5rem; }
+.handoff-today-nav a { display: inline-flex; align-items: center; min-height: 44px; }
+.handoff-today-entry { display: grid; gap: 0.35rem; padding: 1rem 0; line-height: 1.5; }
+.handoff-today-entry + .handoff-today-entry { border-top: 1px solid var(--border); }
+.handoff-today-entry small, .handoff-today-progress { color: var(--muted); font-size: 0.92rem; }
+.handoff-today-note { white-space: pre-wrap; }
+.handoff-today-warning { color: var(--warning); }
+.handoff-today-card { margin-top: 1rem; border: 1px solid var(--border); border-radius: 14px; }
+.handoff-today-card summary { cursor: pointer; padding: 1rem; }
+.handoff-today-card summary:focus-visible, .handoff-today-page a:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+.handoff-today-progress { display: block; margin-top: 0.4rem; }
+.handoff-today-card ul { list-style: none; padding: 0; margin: 0 1rem; border-top: 1px solid var(--border); }

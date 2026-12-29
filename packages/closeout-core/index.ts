@@ -6,3 +6,4 @@ export * from "./example-checklist.ts";
 export * from "./setup-store.ts";
 export * from "./run-store.ts";
 export * from "./objects/index.ts";
+export * from "./manager-store.ts";
