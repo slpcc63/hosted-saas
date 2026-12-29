@@ -44,9 +44,25 @@ const timeCardManagerExtension = {
   }
 } as const satisfies ExtensionDefinition;
 
+// Handoff (shift checklists). Its own Square app (Shannon, Dec 28): it reads who is clocked in, and
+// TIMECARDS_WRITE lets the "clock out from Handoff" level end the shift. Code: packages/closeout-core.
+const handoffExtension = {
+  technicalId: "handoff",
+  displayName: "Handoff",
+  productSlug: "square-handoff",
+  homePath: "/handoff",
+  environmentPrefix: "HANDOFF",
+  connections: {
+    square: {
+      defaultScopes: ["MERCHANT_PROFILE_READ", "TIMECARDS_READ", "TIMECARDS_WRITE", "EMPLOYEES_READ"]
+    }
+  }
+} as const satisfies ExtensionDefinition;
+
 export const extensionRegistry = createExtensionRegistry([
   calendarSyncExtension,
-  timeCardManagerExtension
+  timeCardManagerExtension,
+  handoffExtension
 ]);
 
 type Environment = Readonly<Record<string, string | undefined>>;

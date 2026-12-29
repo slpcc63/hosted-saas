@@ -1,0 +1,29 @@
+{
+  "technicalId": "handoff",
+  "displayName": "Handoff",
+  "ownedPluginId": "square-handoff",
+  "sourceRoot": "app/app/handoff",
+  "currentRuntimeStatus": "shared-root-preview",
+  "runtimeModules": [
+    "packages/closeout-core/index.ts",
+    "lib/handoff-square.ts"
+  ],
+  "requiredEnvironment": [
+    "HANDOFF_SQUARE_ENVIRONMENT",
+    "HANDOFF_SQUARE_APPLICATION_ID",
+    "HANDOFF_SQUARE_APPLICATION_SECRET",
+    "HANDOFF_SQUARE_REDIRECT_URI"
+  ],
+  "forbiddenEnvironment": [
+    "CALENDAR_SYNC_SQUARE_APPLICATION_ID",
+    "CALENDAR_SYNC_SQUARE_APPLICATION_SECRET",
+    "TIME_CARD_MANAGER_SQUARE_APPLICATION_ID",
+    "TIME_CARD_MANAGER_SQUARE_APPLICATION_SECRET"
+  ],
+  "sharedIdentityContract": [
+    "auth_user_id",
+    "customer_profile_id",
+    "display_name",
+    "email"
+  ]
+}

@@ -35,8 +35,18 @@ const before = {
   }
 } as const;
 
-test("the registry lists exactly the two runtimes the code knew before", () => {
-  assert.deepEqual([...productRuntimeIds], ["calendar-sync", "time-card-manager"]);
+test("the registry lists the two runtimes the code knew before, then Handoff", () => {
+  assert.deepEqual([...productRuntimeIds], ["calendar-sync", "time-card-manager", "handoff"]);
+});
+
+test("Handoff has its own Square settings and never reads another product's", () => {
+  const environment = { HANDOFF_SQUARE_APPLICATION_ID: "handoff-app", TIME_CARD_MANAGER_SQUARE_APPLICATION_ID: "tcm-app", SQUARE_APPLICATION_ID: "legacy-app" };
+  assert.equal(getSquareProductEnvironmentValue("square-handoff", "APPLICATION_ID", environment), "handoff-app");
+  assert.equal(getSquareProductEnvironmentValue("square-handoff", "APPLICATION_ID", { SQUARE_APPLICATION_ID: "legacy-app" }), "");
+  assert.equal(getSquareProductRedirectUri("square-handoff", {}), "");
+  const entry: ExtensionDefinition = extensionRegistry.byTechnicalId("handoff");
+  assert.deepEqual([...(entry.connections?.square?.defaultScopes ?? [])], ["MERCHANT_PROFILE_READ", "TIMECARDS_READ", "TIMECARDS_WRITE", "EMPLOYEES_READ"]);
+  assert.equal(entry.connections?.square?.ownsLegacySharedConnection, undefined);
 });
 
 test("registry reproduces each product's plugin id, settings prefix, home path and Square scopes", () => {
@@ -139,7 +149,7 @@ test("shared host, routing, origin and database code name no product QA setting"
 });
 
 test("Square-connected products and the legacy connection owner match the old hardcoded values", () => {
-  assert.deepEqual([...squareConnectedProductSlugs], ["square-calendar-sink", "square-time-card-manager"]);
+  assert.deepEqual([...squareConnectedProductSlugs], ["square-calendar-sink", "square-time-card-manager", "square-handoff"]);
   // The pre-split Square row (no product id) has always belonged to Calendar Sync; Sentinel never
   // falls back to it.
   assert.equal(legacySquareConnectionOwner, "square-calendar-sink");
