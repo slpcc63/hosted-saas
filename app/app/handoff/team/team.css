@@ -1,0 +1,5 @@
+/* Handoff team page: room for a full email address in each row. */
+.handoff-team .doxle-rows { margin-top: 0.9rem; }
+@media (min-width: 721px) {
+  .handoff-team .doxle-row-card > summary { grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr) auto auto; }
+}

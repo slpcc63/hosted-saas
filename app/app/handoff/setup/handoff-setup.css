@@ -13,3 +13,22 @@
 .handoff-danger { margin-top: 0.75rem; }
 .handoff-danger > summary { color: var(--muted); cursor: pointer; min-height: 40px; display: inline-flex; align-items: center; }
 .handoff-danger[open] > summary { margin-bottom: 0.5rem; }
+
+.handoff-linked {
+  border-top: 1px solid var(--border);
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+}
+.handoff-linked > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.handoff-linked .doxle-form {
+  margin-top: 0.5rem;
+}
+.handoff-option {
+  align-items: flex-start;
+  display: flex;
+  gap: 0.5rem;
+  font-weight: 400;
+}

@@ -63,3 +63,11 @@ a checklist item that a past run still uses.
 Adds two empty dates to `subscriptions`: `access_ends_at` (cancelled plans and time-limited free levels) and
 `past_due_since` (start of the payment grace period). Anyone already past due starts their grace period when
 it runs. The access check still works before it has run, but Stripe updates can't be saved until it has.
+
+## 0006_handoff_staff_sign_in.sql
+
+Handoff build step 3b: four new, empty tables (`handoff_staff`, `handoff_staff_codes`,
+`handoff_staff_code_limits`, `handoff_staff_sessions`). No existing table is touched. Codes and sign-in
+cookies are stored only as hashes. Until it is applied, the Handoff team and staff pages show an error;
+nothing else depends on it. Tested locally (Dec 28) on an empty PostgreSQL 16 database: 0001–0006
+applied in order.

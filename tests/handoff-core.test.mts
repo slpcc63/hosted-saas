@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  cashLines,
   checkShiftSetup,
+  findObjectType,
+  formatCents,
+  parseMoney,
+  registerCount,
   currentSectionId,
   weekdayOf,
   coffeeShopExample,
@@ -139,4 +144,46 @@ test("weekday comes from the business date", () => {
   assert.equal(weekdayOf("2026-12-17"), 4); // Thursday
   assert.equal(weekdayOf("2026-12-20"), 0); // Sunday
   assert.throws(() => weekdayOf("12/17/2026"), /doesn't look right/);
+});
+
+test("register count: by count, Handoff does the maths", () => {
+  const settings = registerCount.defaultSettings;
+  const raw: Record<string, string> = Object.fromEntries(cashLines.map((line) => [line.key, "0"]));
+  Object.assign(raw, { bill_20: "5", bill_1: "12", coin_25: "7", coin_1: "3" });
+  Object.assign(raw, { am_change_box: "200", pm_change_box: "200", credit: "512.40", house_account: "0", gift_card: "25",
+    cash_app: "10.5", starting_bank: "150", register_sales: "511.21", pay_outs: "0", deposit: "0" });
+  const data = registerCount.parseInput(raw, settings, {});
+  assert.deepEqual(registerCount.missingForCompletion(data, settings), []);
+  assert.equal(data.totals.totalCashCents, 10000 + 1200 + 175 + 3); // $113.78
+  assert.equal(data.totals.countedSalesCents, 11378 + 51240 + 2500 + 1050 - 15000); // $511.68
+  assert.equal(data.totals.expectedSalesCents, 51121);
+  assert.equal(data.totals.differenceCents, 47);
+  assert.equal(data.totals.nextStartingBankCents, 11378);
+  assert.equal(registerCount.summarize(data, settings), "Cash $113.78 · $0.47 over · next bank $113.78");
+  assert.equal(registerCount.attention(data, settings), null);
+  assert.match(registerCount.attention(data, { ...settings, alertCents: 10 })!, /\$0\.47 over/);
+});
+
+test("register count: by amount, and what counts as missing", () => {
+  const settings = { ...registerCount.defaultSettings, countMode: "amount" as const };
+  const data = registerCount.parseInput({ bill_20: "100", coin_25: "1.75", deposit: "abc" }, settings, {});
+  assert.equal(data.totals.totalCashCents, 10175);
+  const missing = registerCount.missingForCompletion(data, settings);
+  assert.ok(missing.some((m) => /\$100 bills/.test(m)));
+  assert.ok(missing.some((m) => /Check Deposit/.test(m)));
+  assert.ok(!missing.some((m) => /\$20 bills/.test(m)));
+});
+
+test("register count: money parsing and settings", () => {
+  assert.equal(parseMoney("$1,240.55"), 124055);
+  assert.equal(parseMoney("12.5"), 1250);
+  assert.equal(parseMoney(""), null);
+  assert.ok(Number.isNaN(parseMoney("12.345")!));
+  assert.equal(formatCents(-45), "-$0.45");
+  assert.deepEqual(registerCount.parseSettings({}), { ok: true, value: registerCount.defaultSettings });
+  assert.deepEqual(registerCount.parseSettings({ countMode: "amount", alertDollars: "10", carryStartingBank: "" }),
+    { ok: true, value: { countMode: "amount", alertCents: 1000, carryStartingBank: false } });
+  assert.equal(registerCount.parseSettings({ alertDollars: "lots" }).ok, false);
+  assert.equal(findObjectType("register_count"), registerCount);
+  assert.equal(findObjectType("nope"), null);
 });
