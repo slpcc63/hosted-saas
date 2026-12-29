@@ -30,7 +30,7 @@ const jsonLd = [
   { "@context": "https://schema.org", "@type": "FAQPage",
     mainEntity: faq.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
   ...extensions.map(p => ({ "@context": "https://schema.org", "@type": "SoftwareApplication", name: p.name,
-    applicationCategory: "BusinessApplication", operatingSystem: "Web", description: p.desc,
+    applicationCategory: "BusinessApplication", operatingSystem: "Web", description: `${p.tagline} ${p.desc}`,
     url: `${doxleSiteOrigin}/#${p.id}`, publisher: { "@type": "Organization", name: "Doxle" } }))
 ];
 

@@ -27,6 +27,7 @@ function Card({ p, extension }: { p: Product; extension: boolean }) {
     {p.icon ? <img src={p.icon.src} alt="" width={64} height={64} loading="lazy" /> : <div className={s.noIcon} aria-hidden="true">Icon to come</div>}
     <div className={s.cardBody}>
       <h3>{p.name}</h3>
+      <p className={s.tagline}>{p.tagline}</p>
       <p className={s.desc}>{p.desc}</p>
       <div className={s.chips}>
         <span className={extension ? s.status : s.statusOutline}>{p.status}</span>
