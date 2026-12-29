@@ -8,6 +8,7 @@ import { otherBusinesses, recentRuns } from "@/packages/closeout-core/staff";
 
 import { describeDate, localNow } from "../local-time";
 import { isHandoffPreviewEnabled } from "../preview";
+import { squareClockInFor } from "../square-clock";
 import { openChecklistAction, switchBusinessAction } from "./actions";
 import { getStaffSession } from "./session";
 import { StaffShell } from "./staff-shell";
@@ -34,11 +35,12 @@ export default async function StaffHomePage({ searchParams }: StaffPageProps) {
   if (!staff) redirect(`${base}/staff/sign-in`);
   const query = (statement: string, values: unknown[]) => db.query(statement, values);
   const now = localNow(null);
-  const [shifts, runs, businesses, params] = await Promise.all([
+  const [shifts, runs, businesses, params, square] = await Promise.all([
     loadSetup(query, staff.customerId),
     recentRuns(query, staff, now.date),
     otherBusinesses(query, staff),
-    searchParams
+    searchParams,
+    squareClockInFor(staff)
   ]);
   const problem = params?.problem ? problems[params.problem] : undefined;
   const hidden = <input name="appHost" type="hidden" value={appHost ? "1" : "0"} />;
@@ -76,8 +78,10 @@ export default async function StaffHomePage({ searchParams }: StaffPageProps) {
                 {hidden}
                 <div className="doxle-field">
                   <label htmlFor="clockIn">When did you clock in?</label>
-                  <input defaultValue={now.time} id="clockIn" name="clockIn" required type="time" />
-                  <p className="doxle-field-help">This picks the right checklist for your shift. It doesn&apos;t change your time card.</p>
+                  <input defaultValue={square?.clockIn ?? now.time} id="clockIn" name="clockIn" required type="time" />
+                  <p className="doxle-field-help">
+                    {square ? "Filled in from Square. " : ""}This picks the right checklist for your shift. It doesn&apos;t change your time card.
+                  </p>
                 </div>
                 <button className="pill primary pill-button" type="submit">Open my checklist</button>
               </form>

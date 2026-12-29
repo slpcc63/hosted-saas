@@ -4,7 +4,9 @@ import test from "node:test";
 import {
   cashLines,
   checkShiftSetup,
+  findClockFor,
   findObjectType,
+  localClockIn,
   formatCents,
   parseMoney,
   registerCount,
@@ -186,4 +188,21 @@ test("register count: money parsing and settings", () => {
   assert.equal(registerCount.parseSettings({ alertDollars: "lots" }).ok, false);
   assert.equal(findObjectType("register_count"), registerCount);
   assert.equal(findObjectType("nope"), null);
+});
+
+test("clock-in from the point of sale: matched by email, then phone; latest wins; local time", () => {
+  const clock = (over: Record<string, string | null>) => ({ clockRef: "tc", personRef: "tm", personName: null, personEmail: null, personPhone: null, placeRef: "L1", startedAt: "2026-12-29T00:05:00Z", ...over });
+  const clocks = [
+    clock({ clockRef: "a", personEmail: "Maya@Example.com", startedAt: "2026-12-28T16:00:00Z" }),
+    clock({ clockRef: "b", personEmail: "maya@example.com", startedAt: "2026-12-29T00:05:00Z" }),
+    clock({ clockRef: "c", personPhone: "+1 (415) 555-0134" }),
+    clock({ clockRef: "d", personEmail: "sam@example.com" })
+  ];
+  assert.equal(findClockFor({ email: "maya@example.com", phone: null }, clocks)?.clockRef, "b");
+  assert.equal(findClockFor({ email: null, phone: "+14155550134" }, clocks)?.clockRef, "c");
+  assert.equal(findClockFor({ email: "nobody@example.com", phone: "+15555550000" }, clocks), null);
+  assert.equal(findClockFor({ email: null, phone: null }, clocks), null);
+  // 00:05 UTC on Dec 29 is 4:05 PM on Dec 28 in Los Angeles.
+  assert.deepEqual(localClockIn("2026-12-29T00:05:00Z", "America/Los_Angeles"), { businessDate: "2026-12-28", clockIn: "16:05" });
+  assert.deepEqual(localClockIn("2026-12-29T00:05:00Z", "America/New_York"), { businessDate: "2026-12-28", clockIn: "19:05" });
 });

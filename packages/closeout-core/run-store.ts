@@ -334,3 +334,15 @@ export async function lastStartingBankCents(query: Query, customerId: string, ex
   const cents = result.rows[0]?.object_data?.totals?.nextStartingBankCents;
   return typeof cents === "number" ? cents : null;
 }
+
+// Records that the person clocked out (step 6). Only a finished checklist can be closed this way, and a
+// closed one can't be changed afterwards.
+export async function markClockedOut(query: Query, customerId: string, runId: string, clockedOutAt: string): Promise<void> {
+  const result = await query(
+    `update public.handoff_runs set status = 'clocked_out', clocked_out_at = $3::timestamptz, updated_at = now()
+     where id = $2 and customer_id = $1 and status in ('complete', 'clocked_out')
+     returning id`,
+    [customerId, runId, clockedOutAt]
+  );
+  if (!result.rows.length) throw new SetupError("Finish the checklist first, then clock out.");
+}

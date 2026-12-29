@@ -15,6 +15,9 @@ import {
   notesForNextPerson,
   runProgress,
   lastStartingBankCents,
+  loadSettings,
+  markClockedOut,
+  setClockOutLevel,
   setItemObject,
   setItemStatus,
   submitObject,
@@ -193,4 +196,22 @@ test("a linked register form: draft keeps the item open, a full count checks it,
   await assert.rejects(setItemObject(query, businessA, reminder, "register_count", {}), /Reminders can't/);
   await setItemObject(query, businessA, ids.register, null, {});
   assert.equal((await client.query("select object_type from public.handoff_items where id = $1", [ids.register])).rows[0].object_type, null);
+});
+
+test("clock-out level is saved per business, and only a finished checklist can be marked clocked out", { skip }, async () => {
+  await client.query("delete from public.handoff_settings");
+  assert.deepEqual(await loadSettings(query, businessA), { clockOutLevel: "off", timeZone: "America/Los_Angeles" });
+  await setClockOutLevel(query, businessA, "unlock");
+  await assert.rejects(setClockOutLevel(query, businessA, "sometimes"), /Pick one/);
+  assert.equal((await loadSettings(query, businessA)).clockOutLevel, "unlock");
+  assert.equal((await loadSettings(query, businessB)).clockOutLevel, "off");
+
+  const { runId } = await startRun(query, businessA, maya);
+  await assert.rejects(markClockedOut(query, businessA, runId, "2026-12-18T06:00:00Z"), /Finish the checklist/);
+  for (const item of [ids.restock, ids.alley, ids.register]) await setItemStatus(query, businessA, runId, item, "done");
+  await assert.rejects(markClockedOut(query, businessB, runId, "2026-12-18T06:00:00Z"), /Finish the checklist/);
+  await markClockedOut(query, businessA, runId, "2026-12-18T06:00:00Z");
+  const run = (await loadRun(query, businessA, runId))!;
+  assert.equal(run.status, "clocked_out");
+  await assert.rejects(setItemStatus(query, businessA, runId, ids.restock, "open"), /clocked out/);
 });

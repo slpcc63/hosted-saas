@@ -55,11 +55,3 @@ export async function setClockOutLevel(query: Query, customerId: string, level: 
     [customerId, level]
   );
 }
-
-// What each clock-out level means, in the words managers see.
-export const clockOutLevelLabels: Record<ClockOutLevel, { label: string; help: string }> = {
-  off: { label: "Off", help: "Handoff doesn't mention clocking out. Staff clock out in Square as usual." },
-  nudge: { label: "Remind", help: "When the checklist is done, Handoff reminds them to clock out in Square." },
-  unlock: { label: "Clock out from Handoff", help: "Once the checklist is done, a Clock out button appears in Handoff and ends their shift in Square." },
-  auto: { label: "Clock out automatically", help: "When the last item is done, Handoff asks them to confirm, then ends their shift in Square." }
-};

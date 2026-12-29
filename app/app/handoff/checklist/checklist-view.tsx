@@ -10,6 +10,7 @@ import {
 
 import { describeDate } from "../local-time";
 import { setItemStatusAction, switchShiftAction } from "./actions";
+import { clockOutAction } from "./clock-out-actions";
 
 type ChecklistViewProps = {
   appHost: boolean;
@@ -20,7 +21,14 @@ type ChecklistViewProps = {
   otherShifts: { id: string; name: string }[];
   run: Run;
   shiftHours: { startsAt: string; endsAt: string } | null;
+  // What to say about clocking out once the checklist is done (step 6). Left out = nothing.
+  clockOut?: ClockOutPrompt | null;
 };
+
+export type ClockOutPrompt =
+  | { kind: "remind" }
+  | { kind: "button"; automatic: boolean; preview: boolean }
+  | { kind: "done"; at: string };
 
 function timeAgo(iso: string) {
   const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
@@ -96,7 +104,22 @@ function ItemRow({ item, runId, appHost }: { item: RunItem; runId: string; appHo
   );
 }
 
-export function ChecklistView({ appHost, error, matched, notes, now, otherShifts, run, shiftHours }: ChecklistViewProps) {
+function ClockOut({ prompt, runId, appHost }: { prompt: ClockOutPrompt; runId: string; appHost: boolean }) {
+  if (prompt.kind === "done") return <p className="handoff-clockout-done">You&apos;re clocked out ({prompt.at}). See you next time.</p>;
+  if (prompt.kind === "remind") return <p className="handoff-clockout-remind">Don&apos;t forget to clock out in Square.</p>;
+  if (prompt.preview) return <p className="handoff-clockout-remind">Preview: staff see a “Clock me out” button here, which ends their shift in Square.</p>;
+  return (
+    <form action={clockOutAction} className="handoff-clockout">
+      <input name="appHost" type="hidden" value={appHost ? "1" : "0"} />
+      <input name="runId" type="hidden" value={runId} />
+      {prompt.automatic ? <p>Ready to go? Handoff will clock you out in Square.</p> : null}
+      <button className="pill primary pill-button" type="submit">Clock me out</button>
+      {prompt.automatic ? <small>Not leaving yet? Just close this page. You can clock out here or in Square later.</small> : null}
+    </form>
+  );
+}
+
+export function ChecklistView({ appHost, clockOut, error, matched, notes, now, otherShifts, run, shiftHours }: ChecklistViewProps) {
   const progress = runProgress(run);
   const current = currentSectionId(run.sections, now, shiftHours?.startsAt);
   const firstName = run.workerName?.split(" ")[0];
@@ -139,6 +162,7 @@ export function ChecklistView({ appHost, error, matched, notes, now, otherShifts
         <section className="handoff-done">
           <h2>You&apos;re all set</h2>
           <p>Thanks for setting up the next shift.{run.sections.some((s) => s.items.some((i) => i.status === "not_done")) ? " Your notes will be waiting for them." : ""}</p>
+          {clockOut ? <ClockOut appHost={appHost} prompt={clockOut} runId={run.id} /> : null}
         </section>
       ) : null}
 

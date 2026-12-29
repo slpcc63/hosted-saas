@@ -1,7 +1,15 @@
-import { clockOutLevelLabels, clockOutLevels, type ClockOutLevel } from "@/packages/closeout-core";
+import { clockOutLevels, type ClockOutLevel } from "@/packages/closeout-core";
 import type { HandoffSquareStatus } from "@/lib/handoff-square";
 
 import { setClockOutLevelAction } from "./actions";
+
+// What each clock-out level means, in the words managers see (levels: Shannon, Dec 9; wording: Claude's).
+const clockOutLevelLabels: Record<ClockOutLevel, { label: string; help: string }> = {
+  off: { label: "Off", help: "Handoff doesn't mention clocking out. Staff clock out in Square as usual." },
+  nudge: { label: "Nudge", help: "When the checklist is done, Handoff reminds them to clock out in Square." },
+  unlock: { label: "Unlock", help: "Once the checklist is done, a Clock me out button appears in Handoff and ends their shift in Square." },
+  auto: { label: "Auto", help: "When the last item is done, Handoff offers to clock them out right away (they tap to confirm, or close the page to stay)." }
+};
 
 // Square connection and clock-out level. Handoff has its own Square app (owner decision, Dec 28).
 export function SquarePanel({ status, level, redirectTo, connectHref }: { status: HandoffSquareStatus; level: ClockOutLevel; redirectTo: string; connectHref: string }) {
