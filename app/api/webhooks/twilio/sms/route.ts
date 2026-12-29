@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 
+import { getInboundReplyText } from "@/lib/sms-campaign";
 import { processInboundTimeCardSms } from "@/lib/time-card-email-workflow";
 import { getTwilioAuthToken } from "@/lib/twilio";
 import {
@@ -50,25 +51,10 @@ export async function POST(request: NextRequest) {
     return twiml();
   }
 
-  if (result.kind === "accepted") {
-    return twiml("SLPCC63 Time Card Manager: Response received. Your manager will review it.");
-  }
-
-  if (result.kind === "no_open_request") {
-    return twiml("SLPCC63 Time Card Manager: No open time confirmation was found for this number.");
-  }
-
-  if (result.kind === "ambiguous_open_requests") {
-    return twiml("SLPCC63 Time Card Manager: More than one punch needs attention. Please use the secure link in your latest message.");
-  }
-
-  if (result.kind === "not_opted_in") {
-    return twiml("SLPCC63 Time Card Manager: This number is not opted in. Use your secure email link to enroll.");
-  }
-
   if (result.kind === "duplicate") {
     return twiml();
   }
 
-  return twiml("SLPCC63 Time Card Manager: Reply A if you did not work, or B + 9am - 5pm if you worked. Reply STOP to opt out.");
+  // Wording follows SMS_CAMPAIGN (legacy until the new Twilio campaign is approved).
+  return twiml(getInboundReplyText(result.kind));
 }

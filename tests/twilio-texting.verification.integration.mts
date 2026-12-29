@@ -41,7 +41,7 @@ const AUTH_TOKEN = "twilio_test_not_real";
 for (const key of [
   "DATABASE_URL_UNPOOLED", "SLPCC63_PRODUCT_RUNTIME", "SMS_LINK_ORIGIN", "VERCEL_ENV",
   "TCM_QA_HOST", "TCM_QA_APP_ORIGIN", "TCM_QA_DATABASE_URL", "TIME_CARD_AUTOMATION_LIVE",
-  "TIME_CARD_AUTOMATION_WINDOW_MINUTES", "TIME_CARD_SQUARE_WRITES_LIVE", "APP_SUBDOMAIN",
+  "TIME_CARD_AUTOMATION_WINDOW_MINUTES", "TIME_CARD_SQUARE_WRITES_LIVE", "APP_SUBDOMAIN", "SMS_CAMPAIGN",
   "NEXT_PUBLIC_ROOT_DOMAIN"
 ]) {
   delete process.env[key];
@@ -235,6 +235,7 @@ beforeEach(() => {
   square.scheduledShifts = [];
   process.env.NEXT_PUBLIC_APP_URL = "https://app.example.test";
   delete process.env.SMS_LINK_ORIGIN;
+  delete process.env.SMS_CAMPAIGN;
   process.env.TIME_CARD_TEXTING_LIVE = "true";
 });
 
@@ -398,6 +399,58 @@ test("outbound: after the domain move, text links stay on the campaign address",
   sent.length = 0;
   await detectMissingPunch();
   assert.match(texts()[0]!.Body, /https:\/\/app\.slpcc63\.com\/app\/time-card-response\//);
+});
+
+test("SMS_CAMPAIGN=doxle: every text, link, reply and consent record switches together", { skip }, async () => {
+  await seed({ smsConsent: "not_opted_in" });
+  process.env.NEXT_PUBLIC_APP_URL = "https://app.doxleapps.com";
+  process.env.SMS_LINK_ORIGIN = "https://app.slpcc63.com";
+  process.env.SMS_CAMPAIGN = "doxle";
+
+  // Employee opts in on the secure form; the record says which campaign's wording they saw.
+  await workflow.createAndSendTimeCardConfirmationRequest(weekly);
+  const token = emails()[0]!.text.match(/time-card-response\/([A-Za-z0-9_-]+)/)![1]!;
+  await workflow.saveTimeCardEmployeeSmsConsent({ consent: true, phone: "(555) 555-0100", token });
+  const optIn = (await auditTypes()).find((row) => row.event_type === "employee_sms_opted_in");
+  assert.equal(optIn?.details.campaign, "doxle");
+  assert.equal(await contactConsent(), "opted_in");
+
+  await db.query(`delete from public.time_card_confirmation_requests`);
+  sent.length = 0;
+  await workflow.createAndSendTimeCardConfirmationRequest(weekly);
+  const weeklyText = texts()[0]!;
+  assert.match(weeklyText.Body, /^Corner Cafe via Doxle Sentinel: Please confirm your hours\. .* Secure form: https:\/\/app\.doxleapps\.com\/app\/time-card-response\/[A-Za-z0-9_-]+ Reply STOP to opt out, HELP for help\.$/);
+  assert.equal(weeklyText.StatusCallback, "https://app.doxleapps.com/api/webhooks/twilio/status");
+  assert.equal(weeklyText.MessagingServiceSid, "MG_test", "the Messaging Service comes only from TWILIO_MESSAGING_SERVICE_SID");
+
+  sent.length = 0;
+  await detectMissingPunch();
+  assert.match(texts()[0]!.Body, /^Corner Cafe via Doxle Sentinel: We're missing your clock-in for Dec 2 \(8:00 AM to 11:00 AM\)\. .*https:\/\/app\.doxleapps\.com\/app\/time-card-response\//);
+
+  const reply = await smsRoute.POST(twilioPost("https://app.doxleapps.com/api/webhooks/twilio/sms", inbound("maybe")) as never);
+  assert.equal(await twimlMessage(reply), "Doxle Sentinel: Reply A if you did not work, or B + 9am - 5pm if you worked. Reply STOP to opt out, HELP for help.");
+  const stop = await smsRoute.POST(twilioPost("https://app.doxleapps.com/api/webhooks/twilio/sms", inbound("STOP")) as never);
+  assert.equal(await twimlMessage(stop), null, "STOP still gets only Twilio's own reply");
+  assert.equal(await contactConsent(), "opted_out");
+});
+
+test("SMS_CAMPAIGN unset or mistyped: legacy texts, campaign links and consent record", { skip }, async () => {
+  for (const value of [undefined, "legacy", "doxel"]) {
+    await seed({ smsConsent: "not_opted_in" });
+    process.env.NEXT_PUBLIC_APP_URL = "https://app.doxleapps.com";
+    process.env.SMS_LINK_ORIGIN = "https://app.slpcc63.com";
+    if (value === undefined) delete process.env.SMS_CAMPAIGN;
+    else process.env.SMS_CAMPAIGN = value;
+    sent.length = 0;
+    await workflow.createAndSendTimeCardConfirmationRequest(weekly);
+    const token = emails()[0]!.text.match(/time-card-response\/([A-Za-z0-9_-]+)/)![1]!;
+    await workflow.saveTimeCardEmployeeSmsConsent({ consent: true, phone: "(555) 555-0100", token });
+    assert.equal((await auditTypes()).find((row) => row.event_type === "employee_sms_opted_in")?.details.campaign, "legacy", String(value));
+    await db.query(`delete from public.time_card_confirmation_requests`);
+    sent.length = 0;
+    await workflow.createAndSendTimeCardConfirmationRequest(weekly);
+    assert.match(texts()[0]!.Body, /^Corner Cafe Time Card Manager: Please confirm your time\. .*https:\/\/app\.slpcc63\.com\/app\/time-card-response\//, String(value));
+  }
 });
 
 // ---- 3. incoming-text route -------------------------------------------------------

@@ -4,14 +4,13 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import { db } from "@/lib/db";
 import { dateColumnToText } from "@/lib/time-card-date-column";
-import { getAppOrigin, getSmsLinkOrigin } from "@/lib/deployment";
+import { getAppOrigin } from "@/lib/deployment";
+import { buildDigestSms, buildMissingPunchSms, getCampaignSmsLinkOrigin } from "@/lib/sms-campaign";
 import { sendTransactionalEmail } from "@/lib/email";
 import {
   type TimeCardConfirmationSettings
 } from "@/lib/time-card-email-workflow";
 import {
-  buildMissingPunchSmsBody,
-  buildWeeklyMissingPunchDigestSmsBody,
   detectMissingPunches,
   getLocalDate,
   localDateTimeToIso,
@@ -161,7 +160,7 @@ async function sendSpecificMissingPunchRequest(input: {
   if (!requestResult.rows[0]) return { status: "skipped_already_created" };
 
   const requestId = String(requestResult.rows[0].id);
-  const responseUrl = `${getSmsLinkOrigin()}/app/time-card-response/${encodeURIComponent(token)}`;
+  const responseUrl = `${getCampaignSmsLinkOrigin()}/app/time-card-response/${encodeURIComponent(token)}`;
   const companyName = String(row.company_name || row.contact_name || "Your employer");
   const shiftLabel = formatShift({
     startAt: new Date(String(row.scheduled_start_at)),
@@ -188,7 +187,7 @@ async function sendSpecificMissingPunchRequest(input: {
 
   if (isTimeCardSmsLive() && row.sms_consent_status === "opted_in" && typeof row.phone === "string" && row.phone) {
     try {
-      const body = buildMissingPunchSmsBody({
+      const body = buildMissingPunchSms({
         companyName,
         kind: row.kind,
         responseUrl,
@@ -350,7 +349,7 @@ async function sendWeeklyDigest(input: {
       [digestId, missingPunchId]
     );
   }
-  const responseUrl = `${getSmsLinkOrigin()}/app/time-card-digest/${encodeURIComponent(token)}`;
+  const responseUrl = `${getCampaignSmsLinkOrigin()}/app/time-card-digest/${encodeURIComponent(token)}`;
   const companyName = String(employee.company_name || employee.contact_name || "Your employer");
   let delivered = false;
   if (isEmail(employee.email)) {
@@ -364,7 +363,7 @@ async function sendWeeklyDigest(input: {
     delivered = true;
   }
   if (isTimeCardSmsLive() && employee.sms_consent_status === "opted_in" && typeof employee.phone === "string" && employee.phone) {
-    const body = buildWeeklyMissingPunchDigestSmsBody({ companyName, count: input.missingPunchIds.length, responseUrl });
+    const body = buildDigestSms({ companyName, count: input.missingPunchIds.length, responseUrl });
     await sendTwilioMessage({ body, statusCallback: `${getAppOrigin()}/api/webhooks/twilio/status`, to: employee.phone });
     delivered = true;
   }
