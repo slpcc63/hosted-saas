@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { requireCurrentCustomer } from "@/packages/identity/customers";
+import { hasCadenceAccess } from "@/lib/cadence-access";
 import { getAppOrigin } from "@/lib/deployment";
 import { getPublicRouting } from "@/lib/request-routing";
 import {
@@ -20,10 +21,15 @@ import {
   upsertSquareCalendarSinkEmployeeFeed
 } from "@/lib/square-calendar-sink";
 
-async function getCalendarSinkActionContext() {
+// Creating, sending, re-enabling and replacing calendars needs an active Cadence subscription.
+// Pausing, deleting and disconnecting Square stay available so a customer can always remove their data.
+async function getCalendarSinkActionContext(options: { requireSubscription?: boolean } = {}) {
   const routing = await getPublicRouting();
   const redirectTo = routing.appHost ? "/calendar-sink" : "/app/calendar-sink";
   const { customer } = await requireCurrentCustomer(redirectTo);
+  if ((options.requireSubscription ?? true) && !(await hasCadenceAccess(customer.id))) {
+    redirect(`${redirectTo}?error=subscription_required`);
+  }
   const setupBaseUrl = `${getAppOrigin()}${routing.appHost ? "" : "/app"}/calendar-sink/subscribe`;
   return { customer, redirectTo, setupBaseUrl };
 }
@@ -133,9 +139,10 @@ export async function rotateSquareCalendarSinkFeedAction(formData: FormData) {
 }
 
 export async function setSquareCalendarSinkEnabledAction(formData: FormData) {
-  const { customer, redirectTo } = await getCalendarSinkActionContext();
-  const feedId = String(formData.get("feedId") ?? "").trim();
   const enabled = String(formData.get("enabled") ?? "") === "true";
+  // Turning a calendar back on needs a subscription; pausing one never does.
+  const { customer, redirectTo } = await getCalendarSinkActionContext({ requireSubscription: enabled });
+  const feedId = String(formData.get("feedId") ?? "").trim();
 
   if (!feedId) {
     redirect(`${redirectTo}?error=feed_required`);
@@ -147,7 +154,7 @@ export async function setSquareCalendarSinkEnabledAction(formData: FormData) {
 }
 
 export async function deleteSquareCalendarSinkFeedAction(formData: FormData) {
-  const { customer, redirectTo } = await getCalendarSinkActionContext();
+  const { customer, redirectTo } = await getCalendarSinkActionContext({ requireSubscription: false });
   const feedId = String(formData.get("feedId") ?? "").trim();
 
   if (!feedId) {
@@ -160,7 +167,7 @@ export async function deleteSquareCalendarSinkFeedAction(formData: FormData) {
 }
 
 export async function disconnectSquareCalendarSinkAction() {
-  const { customer, redirectTo } = await getCalendarSinkActionContext();
+  const { customer, redirectTo } = await getCalendarSinkActionContext({ requireSubscription: false });
   let result: Awaited<ReturnType<typeof disconnectSquareCalendarSink>>;
 
   try {

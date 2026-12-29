@@ -61,8 +61,19 @@ export async function CalendarSinkManagerPage({ searchParams }: CalendarSinkMana
     (member) => !configuredTeamMemberIds.has(member.id)
   );
 
+  const subscriptionsPath = routing.appHost ? "/subscriptions" : "/app/subscriptions";
+
   const messages = (
     <div aria-live="polite" className="doxle-messages">
+      {!overview.hasAccess ? (
+        <p className="form-error">
+          Cadence needs an active plan. Employee calendars are paused until you choose one.{" "}
+          <a href={subscriptionsPath}>See plans</a>
+        </p>
+      ) : null}
+      {params?.error === "subscription_required" && overview.hasAccess ? (
+        <p className="form-error">That needs an active Cadence plan.</p>
+      ) : null}
       {params?.saved === "feed_created" ? (
         <p className="form-success">{distributionResultMessage(params)}</p>
       ) : null}
