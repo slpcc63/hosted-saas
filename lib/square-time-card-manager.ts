@@ -1173,9 +1173,8 @@ export async function sendTimeCardManagerMissedClockOutEmail(input: {
       </p>
       <ul>${htmlListItems}</ul>
       <p>
-        This is the first event-shaped Time Card Manager email path. It uses your
-        current subscription sender and delivery rules, so it matches how future
-        live alerts will be delivered.
+        Please check with ${escapeHtml(employeeName)}. If they have finished working, add their
+        clock-out time in Square.
       </p>
     </div>
   `;
@@ -1190,7 +1189,7 @@ export async function sendTimeCardManagerMissedClockOutEmail(input: {
     expectedClockOutTime ? `Expected clock-out: ${expectedClockOutTime}` : null,
     locationName ? `Location: ${locationName}` : null,
     "",
-    `Sender: ${senderAddress}`
+    `Please check with ${employeeName}. If they have finished working, add their clock-out time in Square.`
   ]
     .filter(Boolean)
     .join("\n");
