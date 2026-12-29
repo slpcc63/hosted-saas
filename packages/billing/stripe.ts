@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getAppOrigin } from "@/lib/deployment";
+import type { StripeSubscription } from "@/packages/billing/stripe-sync";
 
 export type StripeCheckoutSession = {
   customer: string | null;
@@ -108,6 +109,8 @@ export async function createStripeCheckoutSession(input: {
   params.append("client_reference_id", input.localCustomerId);
   params.append("metadata[customerId]", input.localCustomerId);
   params.append("metadata[planId]", input.planId);
+  // Checkout's own metadata isn't copied to the subscription, which is what later updates carry.
+  params.append("subscription_data[metadata][planId]", input.planId);
 
   return stripeRequest<StripeCheckoutSession>("/checkout/sessions", {
     body: params.toString(),
@@ -134,4 +137,12 @@ export async function getStripeCheckoutSession(sessionId: string) {
     `/checkout/sessions/${sessionId}`,
     { method: "GET", headers: {} }
   );
+}
+
+export async function getStripeSubscription(subscriptionId: string) {
+  return stripeRequest<StripeSubscription>(`/subscriptions/${encodeURIComponent(subscriptionId)}`, {
+    method: "GET",
+    headers: {},
+    signal: AbortSignal.timeout(8000)
+  });
 }

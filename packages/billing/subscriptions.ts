@@ -1,8 +1,11 @@
 import "server-only";
 
 import { db } from "@/lib/db";
+import { subscriptionGivesAccess } from "@/packages/billing/access-rule";
 
 export type CustomerSubscription = {
+  accessEndsAt: Date | null;
+  pastDueSince: Date | null;
   id: string;
   customSettings: Record<string, unknown>;
   customerId: string;
@@ -51,6 +54,8 @@ export type ActiveProductSubscription = CustomerSubscription & {
 
 function mapCustomerSubscription(row: Record<string, unknown>): CustomerSubscription {
   return {
+    accessEndsAt: row.access_ends_at ? new Date(String(row.access_ends_at)) : null,
+    pastDueSince: row.past_due_since ? new Date(String(row.past_due_since)) : null,
     id: String(row.id),
     customSettings:
       row.custom_settings && typeof row.custom_settings === "object" && !Array.isArray(row.custom_settings)
@@ -75,17 +80,7 @@ function mapCustomerSubscription(row: Record<string, unknown>): CustomerSubscrip
 export async function getSubscriptionsForCustomer(customerId: string) {
   const result = await db.query(
     `select
-        subscriptions.id,
-        subscriptions.custom_settings,
-        subscriptions.customer_id,
-        subscriptions.product_id,
-        subscriptions.plan_id,
-        subscriptions.status,
-        subscriptions.billing_status,
-        subscriptions.renewal_date,
-        subscriptions.auto_renew,
-        subscriptions.stripe_subscription_id,
-        subscriptions.created_at,
+        subscriptions.*,
         products.title as product_title,
         products.slug as product_slug,
         products.category as product_category,
@@ -152,111 +147,6 @@ export async function createSubscriptionForCustomer(input: CreateSubscriptionInp
   );
 
   return String(result.rows[0].id);
-}
-
-export async function upsertStripeSubscriptionForCustomer(input: {
-  customerId: string;
-  planId: string;
-  stripeSubscriptionId: string;
-}) {
-  const planResult = await db.query(
-    `select id, product_id
-     from public.plans
-     where id = $1
-     limit 1`,
-    [input.planId]
-  );
-
-  const plan = planResult.rows[0];
-
-  if (!plan) {
-    throw new Error("Plan not found");
-  }
-
-  const existingByStripe = await db.query(
-    `select id
-     from public.subscriptions
-     where stripe_subscription_id = $1
-     limit 1`,
-    [input.stripeSubscriptionId]
-  );
-
-  if (existingByStripe.rows[0]) {
-    await db.query(
-      `update public.subscriptions
-       set customer_id = $2,
-           product_id = $3,
-           plan_id = $4,
-           status = 'active',
-           billing_status = 'current',
-           auto_renew = true,
-           renewal_date = now() + interval '30 days',
-           updated_at = now()
-       where id = $1`,
-      [
-        existingByStripe.rows[0].id,
-        input.customerId,
-        plan.product_id,
-        input.planId
-      ]
-    );
-
-    return String(existingByStripe.rows[0].id);
-  }
-
-  const existingLocal = await db.query(
-    `select id
-     from public.subscriptions
-     where customer_id = $1
-       and product_id = $2
-     order by created_at desc
-     limit 1`,
-    [input.customerId, plan.product_id]
-  );
-
-  if (existingLocal.rows[0]) {
-    await db.query(
-      `update public.subscriptions
-       set plan_id = $2,
-           stripe_subscription_id = $3,
-           status = 'active',
-           billing_status = 'current',
-           auto_renew = true,
-           renewal_date = now() + interval '30 days',
-           updated_at = now()
-       where id = $1`,
-      [
-        existingLocal.rows[0].id,
-        input.planId,
-        input.stripeSubscriptionId
-      ]
-    );
-
-    return String(existingLocal.rows[0].id);
-  }
-
-  const created = await db.query(
-    `insert into public.subscriptions (
-      customer_id,
-      product_id,
-      plan_id,
-      stripe_subscription_id,
-      status,
-      billing_status,
-      renewal_date,
-      auto_renew,
-      updated_at
-    ) values ($1, $2, $3, $4, 'active', 'current', now() + interval '30 days', true, now())
-    returning id`,
-    [
-      input.customerId,
-      plan.product_id,
-      input.planId,
-      input.stripeSubscriptionId
-    ]
-  );
-
-  return String(created.rows[0].id);
 }
 
 export async function changeSubscriptionPlanForCustomer(input: ChangeSubscriptionPlanInput) {
@@ -367,23 +257,15 @@ function mapActiveProductSubscription(row: Record<string, unknown>): ActiveProdu
   };
 }
 
+// The one access check: null means the customer may not use the product right now.
+// The rule itself is in access-rule.ts.
 export async function getActiveSubscriptionForProduct(input: {
   customerId: string;
   productSlug: string;
 }) {
   const result = await db.query(
     `select
-        subscriptions.id,
-        subscriptions.custom_settings,
-        subscriptions.customer_id,
-        subscriptions.product_id,
-        subscriptions.plan_id,
-        subscriptions.status,
-        subscriptions.billing_status,
-        subscriptions.renewal_date,
-        subscriptions.auto_renew,
-        subscriptions.stripe_subscription_id,
-        subscriptions.created_at,
+        subscriptions.*,
         products.title as product_title,
         products.slug as product_slug,
         products.category as product_category,
@@ -395,15 +277,14 @@ export async function getActiveSubscriptionForProduct(input: {
      left join public.plans on plans.id = subscriptions.plan_id
      where subscriptions.customer_id = $1
        and products.slug = $2
-       and subscriptions.status in ('active', 'trialing', 'past_due')
-     order by subscriptions.created_at desc
-     limit 1`,
+     order by (subscriptions.stripe_subscription_id is not null) desc, subscriptions.created_at desc`,
     [input.customerId, input.productSlug]
   );
 
-  if (!result.rows[0]) {
-    return null;
-  }
-
-  return mapActiveProductSubscription(result.rows[0]);
+  // A paid subscription wins over a free one when both give access.
+  return (
+    result.rows
+      .map((row) => mapActiveProductSubscription(row))
+      .find((subscription) => subscriptionGivesAccess(subscription)) ?? null
+  );
 }
