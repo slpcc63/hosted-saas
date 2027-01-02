@@ -16,6 +16,7 @@ import {
   findObjectType,
   removeItem,
   SetupError,
+  setClockOutLevel,
   setItemObject,
   updateItem,
   updateSection,
@@ -116,4 +117,8 @@ export async function setItemObjectAction(formData: FormData) {
   for (const field of definition?.settingFields ?? []) settings[field.name] = text(formData, field.name);
   await change(formData, objectType ? "form_linked" : "form_unlinked", (customerId) =>
     setItemObject(query, customerId, text(formData, "itemId"), objectType || null, settings));
+}
+
+export async function setClockOutLevelAction(formData: FormData) {
+  await change(formData, "clock_out_saved", (customerId) => setClockOutLevel(query, customerId, text(formData, "level")));
 }

@@ -78,6 +78,17 @@ export const seedProducts: SeedProduct[] = [
     demoAvailable: false
   },
   {
+    title: "Handoff",
+    slug: "square-handoff",
+    category: "square_plugin",
+    platform: "Square",
+    pricingModel: "subscription",
+    shortDescription: "Shift checklists staff finish before they clock out. Not offered to customers yet.",
+    status: "draft",
+    published: false,
+    demoAvailable: false
+  },
+  {
     title: "Custom iOS and Android App Development",
     slug: "custom-ios-android-app-development",
     category: "mobile_app_development",

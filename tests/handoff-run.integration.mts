@@ -15,6 +15,9 @@ import {
   notesForNextPerson,
   runProgress,
   lastStartingBankCents,
+  loadSettings,
+  markClockedOut,
+  setClockOutLevel,
   setItemObject,
   setItemStatus,
   submitObject,
@@ -170,6 +173,7 @@ test("a linked register form: draft keeps the item open, a full count checks it,
   assert.equal(done.complete, true);
   assert.equal(done.summary, "Cash $113.78 · $0.47 over · next bank $100.00");
   assert.equal(done.attention, null);
+  assert.equal(done.newlyFlagged, false);
   item = (await loadRun(query, businessA, runId))!.sections.flatMap((s) => s.items).find((i) => i.itemId === ids.register)!;
   assert.equal(item.status, "done");
 
@@ -181,6 +185,9 @@ test("a linked register form: draft keeps the item open, a full count checks it,
   // A big difference is flagged for the manager; clearing a line un-checks the item.
   const off = await submitObject(query, businessA, runId, ids.register, fullCount({ credit: "400" }));
   assert.match(off.attention!, /short/);
+  assert.equal(off.newlyFlagged, true); // the owner is emailed once…
+  const again = await submitObject(query, businessA, runId, ids.register, fullCount({ credit: "400" }));
+  assert.equal(again.newlyFlagged, false); // …not again when the same count is saved again
   const cleared = await submitObject(query, businessA, runId, ids.register, fullCount({ deposit: "" }));
   assert.equal(cleared.complete, false);
   item = (await loadRun(query, businessA, runId))!.sections.flatMap((s) => s.items).find((i) => i.itemId === ids.register)!;
@@ -193,4 +200,22 @@ test("a linked register form: draft keeps the item open, a full count checks it,
   await assert.rejects(setItemObject(query, businessA, reminder, "register_count", {}), /Reminders can't/);
   await setItemObject(query, businessA, ids.register, null, {});
   assert.equal((await client.query("select object_type from public.handoff_items where id = $1", [ids.register])).rows[0].object_type, null);
+});
+
+test("clock-out level is saved per business, and only a finished checklist can be marked clocked out", { skip }, async () => {
+  await client.query("delete from public.handoff_settings");
+  assert.deepEqual(await loadSettings(query, businessA), { clockOutLevel: "off", timeZone: "America/Los_Angeles" });
+  await setClockOutLevel(query, businessA, "unlock");
+  await assert.rejects(setClockOutLevel(query, businessA, "sometimes"), /Pick one/);
+  assert.equal((await loadSettings(query, businessA)).clockOutLevel, "unlock");
+  assert.equal((await loadSettings(query, businessB)).clockOutLevel, "off");
+
+  const { runId } = await startRun(query, businessA, maya);
+  await assert.rejects(markClockedOut(query, businessA, runId, "2026-12-18T06:00:00Z"), /Finish the checklist/);
+  for (const item of [ids.restock, ids.alley, ids.register]) await setItemStatus(query, businessA, runId, item, "done");
+  await assert.rejects(markClockedOut(query, businessB, runId, "2026-12-18T06:00:00Z"), /Finish the checklist/);
+  await markClockedOut(query, businessA, runId, "2026-12-18T06:00:00Z");
+  const run = (await loadRun(query, businessA, runId))!;
+  assert.equal(run.status, "clocked_out");
+  await assert.rejects(setItemStatus(query, businessA, runId, ids.restock, "open"), /clocked out/);
 });

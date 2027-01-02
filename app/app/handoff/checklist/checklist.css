@@ -48,3 +48,6 @@
 .handoff-count-total { text-align: right; margin: 0.5rem 0 0; }
 .handoff-count-compare { font-weight: 600; }
 .handoff-count-compare.is-off { color: var(--warning); }
+.handoff-clockout { display: grid; gap: 0.5rem; justify-items: start; margin-top: 0.75rem; }
+.handoff-clockout small { color: var(--muted); }
+.handoff-clockout-remind, .handoff-clockout-done { font-weight: 600; margin-top: 0.75rem; }

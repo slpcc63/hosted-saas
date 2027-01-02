@@ -9,7 +9,7 @@ export type RegisterCountSettings = {
   // "quantity": staff enter how many of each bill/coin and Handoff does the maths (5 × $20 = $100).
   // "amount": staff enter the dollar total of each line.
   countMode: CountMode;
-  // A manager heads-up when counted and expected sales differ by more than this (cents). Default $5.
+  // A manager heads-up when counted and expected sales differ by more than this (cents). Default $10 (Shannon, Dec 29).
   alertCents: number;
   // Fill in today's starting bank from the last count's "next day's starting bank".
   carryStartingBank: boolean;
@@ -132,10 +132,10 @@ export const registerCount: ItemObjectType<RegisterCountSettings, RegisterCountD
         { value: "amount", label: "By amount: the dollar total of each bill and coin" }
       ]
     },
-    { name: "alertDollars", label: "Flag it when the register is off by more than", input: "money", help: "Default $5.00." },
+    { name: "alertDollars", label: "Flag it when the register is off by more than", input: "money", help: "Default $10.00. The owner gets an email when a count is off by more than this." },
     { name: "carryStartingBank", label: "Fill in the starting bank from the last count", input: "yes_no" }
   ],
-  defaultSettings: { countMode: "quantity", alertCents: 500, carryStartingBank: true },
+  defaultSettings: { countMode: "quantity", alertCents: 1000, carryStartingBank: true },
 
   parseSettings(raw): Validation<RegisterCountSettings> {
     const problems: string[] = [];
@@ -143,7 +143,7 @@ export const registerCount: ItemObjectType<RegisterCountSettings, RegisterCountD
     if (raw.countMode === "amount") countMode = "amount";
     else if (raw.countMode !== undefined && raw.countMode !== "quantity" && raw.countMode !== "") problems.push("Pick how staff count.");
 
-    let alertCents = 500;
+    let alertCents = 1000;
     if (typeof raw.alertCents === "number" && Number.isInteger(raw.alertCents) && raw.alertCents >= 0) alertCents = raw.alertCents;
     else if (raw.alertDollars !== undefined && String(raw.alertDollars).trim() !== "") {
       const parsed = parseMoney(String(raw.alertDollars));

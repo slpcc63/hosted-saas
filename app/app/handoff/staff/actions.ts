@@ -21,6 +21,7 @@ import {
 
 import { localNow } from "../local-time";
 import { isHandoffPreviewEnabled } from "../preview";
+import { squareClockInFor } from "../square-clock";
 import {
   forgetChallenge,
   forgetStaffSession,
@@ -111,7 +112,7 @@ export async function switchBusinessAction(formData: FormData) {
   redirect(base);
 }
 
-// Until clock-ins come from the connected scheduling service (step 3c), staff type when they clocked in.
+// Staff confirm when they clocked in. With Square connected, the time is filled in from Square (step 3c).
 export async function openChecklistAction(formData: FormData) {
   if (!isHandoffPreviewEnabled()) notFound();
   const base = staffPath(formData);
@@ -120,11 +121,16 @@ export async function openChecklistAction(formData: FormData) {
   let target: string;
   try {
     const clockIn = text(formData, "clockIn");
+    // With Square connected, the real clock-in (time, date, location) wins when the person kept it.
+    const square = await squareClockInFor(staff);
+    const fromSquare = square && square.clockIn === clockIn ? square : null;
     const { runId, matchedBy } = await startRun(query, staff.customerId, {
       workerRef: staff.workerRef,
       workerName: staff.name,
       clockIn,
-      businessDate: businessDateForClockIn(clockIn, localNow(null))
+      businessDate: fromSquare ? fromSquare.businessDate : businessDateForClockIn(clockIn, localNow(null)),
+      clockedInAt: fromSquare ? fromSquare.startedAt : null,
+      locationRef: fromSquare ? fromSquare.locationId : null
     });
     target = `${base.replace(/staff$/, "checklist")}/${runId}?matched=${matchedBy}`;
   } catch (error) {

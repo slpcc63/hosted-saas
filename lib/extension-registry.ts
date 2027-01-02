@@ -44,9 +44,28 @@ const timeCardManagerExtension = {
   }
 } as const satisfies ExtensionDefinition;
 
+// Handoff (shift checklists). Its own Square app (Shannon, Dec 28): it reads who is clocked in, and
+// TIMECARDS_WRITE lets the "clock out from Handoff" level end the shift. Code: packages/closeout-core.
+const handoffExtension = {
+  technicalId: "handoff",
+  displayName: "Handoff",
+  productSlug: "square-handoff",
+  homePath: "/handoff",
+  environmentPrefix: "HANDOFF",
+  // handoff.doxleapps.com (Shannon, Dec 29): staff open it from their sign-up message. Set HANDOFF_HOST in
+  // Vercel to that hostname after adding the domain; until then nothing changes.
+  ownHost: { hostSetting: "HANDOFF_HOST", rootPath: "/handoff/staff" },
+  connections: {
+    square: {
+      defaultScopes: ["MERCHANT_PROFILE_READ", "TIMECARDS_READ", "TIMECARDS_WRITE", "EMPLOYEES_READ"]
+    }
+  }
+} as const satisfies ExtensionDefinition;
+
 export const extensionRegistry = createExtensionRegistry([
   calendarSyncExtension,
-  timeCardManagerExtension
+  timeCardManagerExtension,
+  handoffExtension
 ]);
 
 type Environment = Readonly<Record<string, string | undefined>>;
@@ -60,6 +79,16 @@ export function findQaFocusExtension(hostname: string, environment: Environment)
   const host = hostname.toLowerCase();
   return extensionRegistry.definitions.find((definition: ExtensionDefinition) => {
     const configured = definition.qa && setting(environment, definition.qa.hostSetting);
+    return Boolean(configured) && configured!.toLowerCase() === host;
+  }) ?? null;
+}
+
+// The extension whose own address (ownHost) matches this hostname, if any.
+export function findOwnHostExtension(hostname: string, environment: Environment) {
+  const host = hostname.toLowerCase();
+  if (!host) return null;
+  return extensionRegistry.definitions.find((definition: ExtensionDefinition) => {
+    const configured = definition.ownHost && setting(environment, definition.ownHost.hostSetting);
     return Boolean(configured) && configured!.toLowerCase() === host;
   }) ?? null;
 }

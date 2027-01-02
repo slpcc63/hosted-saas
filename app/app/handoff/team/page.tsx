@@ -5,7 +5,6 @@ import { AppFooter } from "@/components/doxle/app-footer";
 import { PageHeader } from "@/components/doxle/page-header";
 import { SiteHeader } from "@/components/site-header";
 import { db } from "@/lib/db";
-import { getAppOrigin } from "@/lib/deployment";
 import { getPublicRouting } from "@/lib/request-routing";
 import { isTwilioMessagingConfigured } from "@/lib/twilio";
 import { describePhone, listStaff, type StaffMember } from "@/packages/closeout-core/staff";
@@ -16,6 +15,7 @@ import "../setup/handoff-setup.css";
 import { areStaffTextsLive } from "../staff/settings";
 import { addStaffAction, removeStaffAction, resendInviteAction, signOutPhonesAction, updateStaffAction } from "./actions";
 import "./team.css";
+import { getHandoffStaffUrl } from "../staff-link";
 
 export const metadata: Metadata = { title: "Handoff team" };
 
@@ -157,7 +157,7 @@ export default async function HandoffTeamPage({ searchParams }: TeamPageProps) {
             <section className="doxle-panel">
               <h2>Sign-in link</h2>
               <p className="doxle-panel-help">The same link works for everyone on your team list. It&apos;s safe to post in the break room: only people on the list can get a code.</p>
-              <p style={{ overflowWrap: "anywhere" }}><code>{getAppOrigin()}/app/handoff/staff</code></p>
+              <p style={{ overflowWrap: "anywhere" }}><code>{getHandoffStaffUrl()}</code></p>
             </section>
           </div>
         </div>

@@ -9,6 +9,7 @@ import { getPublicRouting } from "@/lib/request-routing";
 import {
   describeTime,
   describeWeekdays,
+  loadSettings,
   loadSetup,
   maxShiftsPerBusiness,
   weekdayLabels,
@@ -21,6 +22,8 @@ import { requireCurrentCustomer } from "@/packages/identity/customers";
 import { isHandoffPreviewEnabled } from "../preview";
 import "./handoff-setup.css";
 import { LinkedForm } from "./linked-form";
+import { SquarePanel } from "./square-panel";
+import { getHandoffSquareStatus, handoffSquareConnectPath } from "@/lib/handoff-square";
 import {
   addItemAction,
   addSectionAction,
@@ -47,6 +50,8 @@ const savedMessages: Record<string, string> = {
   item_saved: "Item saved.",
   form_linked: "Form saved on the item.",
   form_unlinked: "Form unlinked.",
+  clock_out_saved: "Clock-out choice saved.",
+  square_connection: "Square is connected.",
   moved: "Order changed.",
   section_added: "Part of the shift added.",
   section_deleted: "Part of the shift deleted.",
@@ -297,12 +302,21 @@ export default async function HandoffSetupPage({ searchParams }: SetupPageProps)
   const routing = await getPublicRouting();
   const redirectTo = routing.appHost ? "/handoff/setup" : "/app/handoff/setup";
   const { customer } = await requireCurrentCustomer(redirectTo);
-  const [shifts, params] = await Promise.all([
-    loadSetup((statement, values) => db.query(statement, values), customer.id),
-    searchParams
+  const query = (statement: string, values: unknown[]) => db.query(statement, values);
+  const [shifts, params, settings, square] = await Promise.all([
+    loadSetup(query, customer.id),
+    searchParams,
+    loadSettings(query, customer.id),
+    getHandoffSquareStatus(customer.id)
   ]);
   const savedMessage = params?.saved ? savedMessages[params.saved] : null;
-  const errorMessage = params?.error ? (params.error === "unexpected" ? "Something went wrong. Nothing was changed." : params.error) : null;
+  const errorMessage = params?.error
+    ? params.error === "unexpected"
+      ? "Something went wrong. Nothing was changed."
+      : params.error.startsWith("square_")
+        ? "Square didn't finish connecting. Nothing was changed. Try Connect Square again."
+        : params.error
+    : null;
 
   return (
     <>
@@ -352,6 +366,8 @@ export default async function HandoffSetupPage({ searchParams }: SetupPageProps)
             </form>
           </section>
         ) : null}
+
+        <SquarePanel connectHref={handoffSquareConnectPath} level={settings.clockOutLevel} redirectTo={redirectTo} status={square} />
       </main>
       <AppFooter />
     </>

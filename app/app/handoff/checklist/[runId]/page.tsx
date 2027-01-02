@@ -10,6 +10,7 @@ import { loadRun, loadSetup, notesForNextPerson } from "@/packages/closeout-core
 import { localNow } from "../../local-time";
 import { isHandoffPreviewEnabled } from "../../preview";
 import { StaffShell } from "../../staff/staff-shell";
+import { clockOutPromptFor } from "../../square-clock";
 import { requireChecklistAccess } from "../access";
 import { ChecklistView } from "../checklist-view";
 import "../checklist.css";
@@ -40,11 +41,13 @@ export default async function HandoffChecklistPage({ params, searchParams }: Che
   ]);
   if (!run) notFound();
   const shift = setup.find((candidate) => candidate.id === run.shiftId);
+  const clockOut = await clockOutPromptFor(customerId, staff, run);
   const error = search?.error ? (search.error === "unexpected" ? "Something went wrong. Nothing was changed." : search.error) : null;
 
   const checklist = (
     <ChecklistView
       appHost={routing.appHost}
+      clockOut={clockOut}
       error={error}
       matched={search?.matched === "nearest" ? "nearest" : null}
       notes={notes}

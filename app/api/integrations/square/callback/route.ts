@@ -6,7 +6,7 @@ import { getOrCreateCustomerProfile } from "@/packages/identity/customers";
 import { getPublicRouting } from "@/lib/request-routing";
 import { upsertSquareConnection } from "@/lib/square-connections";
 import { installSquareCalendarSink } from "@/lib/square-calendar-sink";
-import { SquarePluginId, squarePluginIds } from "@/lib/square-plugin-installations";
+import { SquarePluginId, squarePluginIds, upsertSquarePluginInstallation } from "@/lib/square-plugin-installations";
 import { exchangeSquareAuthorizationCode } from "@/lib/square";
 import { installSquareTimeCardManager } from "@/lib/square-time-card-manager";
 
@@ -45,10 +45,18 @@ async function installSquarePlugin(pluginId: SquarePluginId, customerId: string)
     return installSquareCalendarSink(customerId);
   }
 
+  if (pluginId === "square-handoff") {
+    return upsertSquarePluginInstallation({ customerId, pluginId, config: {} });
+  }
+
   return installSquareTimeCardManager(customerId);
 }
 
 function getPluginRedirectPath(pluginId: SquarePluginId, appHost: boolean) {
+  if (pluginId === "square-handoff") {
+    return appHost ? "/handoff/setup" : "/app/handoff/setup";
+  }
+
   if (pluginId === "square-time-card-manager") {
     return appHost ? "/time-card-manager" : "/app/time-card-manager";
   }

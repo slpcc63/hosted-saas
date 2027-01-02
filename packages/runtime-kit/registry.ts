@@ -27,6 +27,13 @@ export type QaFocusSettings = {
   readonly databaseUrlSetting: string;
 };
 
+// A product's own address served by the shared app. The setting names the hostname to answer on;
+// its home page opens at rootPath (an app path without the /app prefix). Unset = no own address.
+export type OwnHostSettings = {
+  readonly hostSetting: string;
+  readonly rootPath: string;
+};
+
 export type ExtensionDefinition = {
   // Runtime id (SLPCC63_PRODUCT_RUNTIME value, products/<id> folder).
   readonly technicalId: string;
@@ -42,6 +49,8 @@ export type ExtensionDefinition = {
   readonly connections?: Readonly<Record<string, ConnectionSettings>>;
   // Present only for a product with a dedicated QA deployment.
   readonly qa?: QaFocusSettings;
+  // Present only for a product with its own address (e.g. a product subdomain) on the shared app.
+  readonly ownHost?: OwnHostSettings;
 };
 
 export type ExtensionRegistry<T extends ExtensionDefinition> = {
