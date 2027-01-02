@@ -1,4 +1,5 @@
-import { findQaFocusExtension } from "./extension-registry.ts";
+import type { ExtensionDefinition } from "../packages/runtime-kit/registry.ts";
+import { findOwnHostExtension, findQaFocusExtension } from "./extension-registry.ts";
 
 const defaultAppSubdomain = "app";
 const defaultRootDomain = "slpcc63.com";
@@ -51,7 +52,8 @@ export function isApplicationHostname(
   return hostname === `${appSubdomain}.${rootDomain}` ||
     hostname === `${appSubdomain}.localhost` ||
     (hostname !== "" && hostname === getSmsLinkHostname(environment)) ||
-    isQaFocusHostname(hostname, environment);
+    isQaFocusHostname(hostname, environment) ||
+    findOwnHostExtension(hostname, environment) !== null;
 }
 
 export function getApplicationRewritePath(
@@ -61,7 +63,8 @@ export function getApplicationRewritePath(
 ) {
   // QA behaves like live: its home page is the normal dashboard, not one product's page
   // (owner, Dec 2026). The QA hostname is still recognized as an app host above.
-  void hostname;
-  void environment;
+  // A product's own address (e.g. handoff.doxleapps.com) opens straight into that product.
+  const ownHost = (findOwnHostExtension(hostname, environment) as ExtensionDefinition | null)?.ownHost;
+  if (ownHost && pathname === "/") return `/app${ownHost.rootPath}`;
   return pathname === "/" ? "/app" : `/app${pathname}`;
 }

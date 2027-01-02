@@ -3,7 +3,6 @@
 import { notFound, redirect } from "next/navigation";
 
 import { db } from "@/lib/db";
-import { getAppOrigin } from "@/lib/deployment";
 import { sendTransactionalEmail } from "@/lib/email";
 import { isTwilioMessagingConfigured } from "@/lib/twilio";
 import { SetupError } from "@/packages/closeout-core";
@@ -20,6 +19,7 @@ import { requireCurrentCustomer } from "@/packages/identity/customers";
 
 import { isHandoffPreviewEnabled } from "../preview";
 import { areStaffTextsLive } from "../staff/settings";
+import { getHandoffStaffUrl } from "../staff-link";
 
 type Business = { id: string; companyName: string | null };
 
@@ -63,7 +63,7 @@ async function sendInvite(business: Business, id: string) {
     await sendTransactionalEmail({
       fromName: "Handoff by Doxle",
       to: person.email,
-      ...signUpEmail({ name: person.name, businessName: business.companyName, signInUrl: `${getAppOrigin()}/app/handoff/staff` })
+      ...signUpEmail({ name: person.name, businessName: business.companyName, signInUrl: getHandoffStaffUrl() })
     });
     return true;
   } catch (error) {

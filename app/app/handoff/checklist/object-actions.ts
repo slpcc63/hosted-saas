@@ -1,11 +1,13 @@
 "use server";
 
 import { notFound, redirect } from "next/navigation";
+import { after } from "next/server";
 
 import { db } from "@/lib/db";
 import { SetupError, submitObject } from "@/packages/closeout-core";
 
 import { isHandoffPreviewEnabled } from "../preview";
+import { sendRegisterAlert } from "../register-alert";
 import { requireChecklistAccess } from "./access";
 
 const query = (statement: string, values: unknown[]) => db.query(statement, values);
@@ -30,6 +32,13 @@ export async function submitObjectAction(formData: FormData) {
   let target: string;
   try {
     const result = await submitObject(query, customerId, runId, itemId, raw);
+    if (result.newlyFlagged && result.attention) {
+      const attention = result.attention;
+      // Sent after the page answers, so a slow or failing email never blocks the person.
+      after(() =>
+        sendRegisterAlert({ customerId, runId, itemId, summary: result.summary, attention, base }).catch((error) =>
+          console.error("Handoff register alert failed", error instanceof Error ? error.message : error)));
+    }
     target = result.complete ? `${base}/checklist/${runId}?saved=form#item-${itemId}` : `${formPath}?saved=draft`;
   } catch (error) {
     if (!(error instanceof SetupError)) console.error("Handoff form save failed", error);

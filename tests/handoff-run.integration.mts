@@ -173,6 +173,7 @@ test("a linked register form: draft keeps the item open, a full count checks it,
   assert.equal(done.complete, true);
   assert.equal(done.summary, "Cash $113.78 · $0.47 over · next bank $100.00");
   assert.equal(done.attention, null);
+  assert.equal(done.newlyFlagged, false);
   item = (await loadRun(query, businessA, runId))!.sections.flatMap((s) => s.items).find((i) => i.itemId === ids.register)!;
   assert.equal(item.status, "done");
 
@@ -184,6 +185,9 @@ test("a linked register form: draft keeps the item open, a full count checks it,
   // A big difference is flagged for the manager; clearing a line un-checks the item.
   const off = await submitObject(query, businessA, runId, ids.register, fullCount({ credit: "400" }));
   assert.match(off.attention!, /short/);
+  assert.equal(off.newlyFlagged, true); // the owner is emailed once…
+  const again = await submitObject(query, businessA, runId, ids.register, fullCount({ credit: "400" }));
+  assert.equal(again.newlyFlagged, false); // …not again when the same count is saved again
   const cleared = await submitObject(query, businessA, runId, ids.register, fullCount({ deposit: "" }));
   assert.equal(cleared.complete, false);
   item = (await loadRun(query, businessA, runId))!.sections.flatMap((s) => s.items).find((i) => i.itemId === ids.register)!;

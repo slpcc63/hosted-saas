@@ -282,7 +282,14 @@ export function runProgress(run: Pick<Run, "sections">) {
   return { finished, total: items.length, allFinished: finished === items.length };
 }
 
-export type ObjectSubmission = { complete: boolean; problems: string[]; summary: string; attention: string | null };
+export type ObjectSubmission = {
+  complete: boolean;
+  problems: string[];
+  summary: string;
+  attention: string | null;
+  // True when this save newly raised the manager heads-up (so an alert goes out once, not on every re-save).
+  newlyFlagged: boolean;
+};
 
 // Saves what the person filled in for an item's linked object. When the object's minimum is met the
 // item is checked automatically; otherwise it is kept as a draft and the item stays open.
@@ -297,7 +304,7 @@ export async function submitObject(
   if (!owned.rows.length) throw new SetupError("That checklist no longer exists.");
   if (owned.rows[0].status === "clocked_out") throw new SetupError("This checklist is closed because you've clocked out.");
   const found = await query(
-    `select i.object_type, i.object_settings from public.handoff_run_items ri join public.handoff_items i on i.id = ri.item_id
+    `select i.object_type, i.object_settings, ri.status, ri.object_data from public.handoff_run_items ri join public.handoff_items i on i.id = ri.item_id
      where ri.run_id = $1 and ri.item_id = $2`,
     [runId, itemId]
   );
@@ -317,7 +324,10 @@ export async function submitObject(
     [runId, itemId, JSON.stringify(data), complete]
   );
   await refreshRunStatus(query, runId);
-  return { complete, problems, summary: definition.summarize(data, effective), attention: complete ? definition.attention(data, effective) : null };
+  const attention = complete ? definition.attention(data, effective) : null;
+  const before = found.rows[0];
+  const previousAttention = before.status === "done" && before.object_data ? definition.attention(before.object_data, effective) : null;
+  return { complete, problems, summary: definition.summarize(data, effective), attention, newlyFlagged: Boolean(attention) && attention !== previousAttention };
 }
 
 // The last finished register count's "next day's starting bank", to fill in today's starting bank.

@@ -52,6 +52,9 @@ const handoffExtension = {
   productSlug: "square-handoff",
   homePath: "/handoff",
   environmentPrefix: "HANDOFF",
+  // handoff.doxleapps.com (Shannon, Dec 29): staff open it from their sign-up message. Set HANDOFF_HOST in
+  // Vercel to that hostname after adding the domain; until then nothing changes.
+  ownHost: { hostSetting: "HANDOFF_HOST", rootPath: "/handoff/staff" },
   connections: {
     square: {
       defaultScopes: ["MERCHANT_PROFILE_READ", "TIMECARDS_READ", "TIMECARDS_WRITE", "EMPLOYEES_READ"]
@@ -76,6 +79,16 @@ export function findQaFocusExtension(hostname: string, environment: Environment)
   const host = hostname.toLowerCase();
   return extensionRegistry.definitions.find((definition: ExtensionDefinition) => {
     const configured = definition.qa && setting(environment, definition.qa.hostSetting);
+    return Boolean(configured) && configured!.toLowerCase() === host;
+  }) ?? null;
+}
+
+// The extension whose own address (ownHost) matches this hostname, if any.
+export function findOwnHostExtension(hostname: string, environment: Environment) {
+  const host = hostname.toLowerCase();
+  if (!host) return null;
+  return extensionRegistry.definitions.find((definition: ExtensionDefinition) => {
+    const configured = definition.ownHost && setting(environment, definition.ownHost.hostSetting);
     return Boolean(configured) && configured!.toLowerCase() === host;
   }) ?? null;
 }

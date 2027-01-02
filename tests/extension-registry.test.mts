@@ -165,3 +165,13 @@ test("at most one product may own a provider's legacy shared connection", () => 
     /Only one extension may own the legacy shared anyProvider connection/
   );
 });
+
+test("Handoff's own address opens straight into the staff page, only once HANDOFF_HOST is set", async () => {
+  const { getApplicationRewritePath, isApplicationHostname } = await import("../lib/product-host.ts");
+  const env = { HANDOFF_HOST: "handoff.doxleapps.com", NEXT_PUBLIC_ROOT_DOMAIN: "doxleapps.com" };
+  assert.equal(isApplicationHostname("handoff.doxleapps.com", env), true);
+  assert.equal(getApplicationRewritePath("/", "handoff.doxleapps.com", env), "/app/handoff/staff");
+  assert.equal(getApplicationRewritePath("/handoff/checklist/x", "handoff.doxleapps.com", env), "/app/handoff/checklist/x");
+  assert.equal(getApplicationRewritePath("/", "app.doxleapps.com", env), "/app");
+  assert.equal(isApplicationHostname("handoff.doxleapps.com", { NEXT_PUBLIC_ROOT_DOMAIN: "doxleapps.com" }), false);
+});
